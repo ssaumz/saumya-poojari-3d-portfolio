@@ -1,14 +1,16 @@
 # Saumya Poojari: 3D Portfolio
 
+**Live site: [ssaumz.vercel.app](https://ssaumz.vercel.app)** · [Recruiter view](https://ssaumz.vercel.app/recruiter/)
+
 My portfolio opens in a 3D world where you walk a small black cat from Mumbai to New Jersey and New York. The Recruiter view, one click away at the top right, has my education, experience, projects and skills on one fast page.
 
 ![The Recruiter view](docs/screenshots/recruiter-view.jpg)
 
 | Page | What it is |
 |---|---|
-| `/` | **The 3D world**: an overview map and a street-level play mode |
-| `/recruiter/` | **Recruiter view**: the full portfolio. Plain HTML that never loads the 3D engine |
-| `/classic.html` | An earlier version of the portfolio, kept as it was |
+| [`/`](https://ssaumz.vercel.app/) | **The 3D world**: an overview map and a street-level play mode |
+| [`/recruiter/`](https://ssaumz.vercel.app/recruiter/) | **Recruiter view**: the full portfolio. Plain HTML that never loads the 3D engine |
+| [`/classic.html`](https://ssaumz.vercel.app/classic.html) | An earlier version of the portfolio, kept as it was |
 
 ## The 3D world
 
@@ -81,11 +83,11 @@ All text, dates, links and skills are in [`src/data.js`](src/data.js). The 3D wo
 
 ## Deploy
 
-Import the repository in [Vercel](https://vercel.com). It detects Vite and needs no settings. Any static host also works: upload the contents of `dist/`.
+The live site at [ssaumz.vercel.app](https://ssaumz.vercel.app) is hosted on Vercel. To deploy your own copy, import the repository in [Vercel](https://vercel.com). It detects Vite and needs no settings. Any static host also works: upload the contents of `dist/`.
 
 ## Contact
 
-[LinkedIn](https://www.linkedin.com/in/ssaumz) · [GitHub](https://github.com/ssaumz) · [saumyas.poojari@gmail.com](mailto:saumyas.poojari@gmail.com)
+[Portfolio](https://ssaumz.vercel.app) · [LinkedIn](https://www.linkedin.com/in/ssaumz) · [GitHub](https://github.com/ssaumz) · [saumyas.poojari@gmail.com](mailto:saumyas.poojari@gmail.com)
 
 ## License
 
