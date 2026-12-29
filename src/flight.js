@@ -2,7 +2,7 @@ import * as THREE from './three.js';
 // The journey between cities: the crossing, Newark at night, and the PATH ride.
 import { Builder, rng, sky, water, lerp, clamp, smooth, halos } from './kit.js';
 import { airliner, makePlane, wingOnly, clouds } from './plane.js';
-import { manhattan } from './us.js';
+import { manhattan, skyline } from './us.js';
 import { U, tex } from './materials.js';
 
 // Points of light on the coast below, drifting past with the plane
@@ -41,7 +41,7 @@ export function buildFlight() {
   const A = { top: '#34507e', mid: '#d98d70', low: '#ffb86c', sun: '#ffb25e', hi: '#ffd0a4', lo: '#9a5f62', sea: '#f2a878', fog: '#dd9f84', hemi: '#ffe2cc', key: '#ffc090' }, B = { top: '#0f1b2c', mid: '#223a5e', low: '#a47e68', sun: '#e9ecf2', hi: '#9aa8b4', lo: '#223350', sea: '#586478', fog: '#3f5a86', hemi: '#a3b4c4', key: '#d3dde8' }, c1 = new THREE.Color(), c2 = new THREE.Color(), mix = (o, k, u) => o.copy(c1.set(A[k])).lerp(c2.set(B[k]), u);
   const look = new THREE.Vector3(), V = (...a) => new THREE.Vector3(...a), ease = (a, b, x) => smooth(a, b, x), cut = [9, 17.5, 25, 32];
   const world = {
-    id: 'flight', name: 'The crossing', root, sky: sk, sea, dur: cut[3], fog: ['#cf987c', 160, 900], hemi: ['#ffe2cc', '#866656', 1.1], key: ['#ffc090', 3.2, [-.62, .42, -.5]], env: .9, night: .5, exposure: 1.02, shafts: .4, haze: .25,
+    id: 'flight', name: 'The crossing', root, sky: sk, sea, dur: cut[3], cuts: cut.slice(0, 3), fog: ['#cf987c', 160, 900], hemi: ['#ffe2cc', '#866656', 1.1], key: ['#ffc090', 3.2, [-.62, .42, -.5]], env: .9, night: .5, exposure: 1.02, shafts: .4, haze: .25,
     update(t, dt, cat, camera, env) { // t: seconds into the crossing
       const n = ease(17, 25, t), v = 62 + 30 * ease(0, 8, t), s = sk.u; world.z = (world.z || 0) + v * dt; far.u.z.value = world.z; near.u.z.value = world.z * 1.5; lights.u.z.value = world.z; lights.u.on.value = ease(23, 27, t); sea.u.t.value = t;
       mix(far.u.hi.value, 'hi', n); mix(far.u.lo.value, 'lo', n); near.u.hi.value.copy(far.u.hi.value); near.u.lo.value.copy(far.u.lo.value); mix(sea.u.b.value, 'sea', n); mix(tm.uniforms.c.value, 'hi', n); far.u.op.value = .82 - .5 * ease(24, 28, t);
@@ -75,13 +75,13 @@ export function buildNewark() {
   b.at(T[0] - 16, 0, T[1] - 92, 0, () => { b.cyl(0, 0, 0, 3, 40, '#b9b6b0', { mat: 'concrete', rt: .8, n: 20 }); b.cyl(0, 40, 0, 5.4, 1, '#8a8d94', { mat: 'metal', n: 20 }); b.cyl(0, 41, 0, 5, 4, '#ffdca0', { kind: 'glow', n: 12, rt: 1.12 }); for (let k = 0; k < 12; k++) { const a = k * .5236; b.bar([Math.sin(a) * 5.05, 41, Math.cos(a) * 5.05], [Math.sin(a) * 5.65, 45, Math.cos(a) * 5.65], .12, '#30323a', { mat: 'metal' }); } b.cyl(0, 45, 0, 6, .8, '#d0d2d6', { mat: 'metal', n: 20 }); b.bar([0, 45.8, 0], [0, 54, 0], .12, '#d0d2d6', { mat: 'metal' }); b.halo(0, 54, 0, 7, '#ff4a3a'); });
   for (const [z, c] of [[-268, '#2c5aa8'], [-398, '#b0302a']]) b.at(-52, 2.95, z, Math.PI / 2, () => airliner(b, { gear: true, color: c }));
   for (let k = 0; k < 70; k++) { const s = k % 2 ? 1 : -1, x = s > 0 ? 70 + r() * 260 : -140 - r() * 200, z = 60 - r() * 620; b.box(x, 0, z, 12 + r() * 20, 5 + r() * 9, 12 + r() * 20, ['#6b6a68', '#7a6a60', '#5f6570'][k % 3], { mat: 'farPunched', flat: true }); if (k % 3 === 0) b.halo(x, 9, z, 6, '#ffb45a'); }
-  far.at(60, 0, -620, 0, () => far.at(0, 0, 0, 0, () => manhattan(far, r)));
-  const moon = [-.62, .3, -.72], sk = sky({ top: '#0f1b2c', mid: '#223a5e', low: '#a47e68', sun: moon, sunC: '#e9ecf2', stars: .9, disc: .034, glow: .4, moon: true }); root.add(sk, b.build(), far.build({ cast: false }));
+  far.at(60, 0, -620, 0, () => far.at(0, 0, 0, 0, () => manhattan(far, r, 2)));
+  const moon = [-.62, .3, -.72], sk = sky({ top: '#0f1b2c', mid: '#223a5e', low: '#a47e68', sun: moon, sunC: '#e9ecf2', stars: .9, disc: .034, glow: .4, moon: true }); const back = skyline([[0, -36, 0, 0], [-30, -58, 0, 1, 1, 0, 1.5]], { light: '#c2c0c8' }); back.position.set(60, 0, -620); root.add(sk, b.build(), far.build({ cast: false }), back);
   // tyre smoke at touchdown
   const N = 26, g = new THREE.BufferGeometry(), q = [], p = []; for (let k = 0; k < N; k++) { p.push((k % 2 ? 1.3 : -1.3) + (r() - .5), .3, r() * 9); q.push(r()); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 1)); const su = { m: { value: tex.cloud }, u: { value: 0 }, px: halos.px }, smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: su, vertexShader: 'attribute float q;uniform float u,px;varying float a;void main(){vec3 p=position;p.y+=u*(1.5+q*2.);p.x+=(q-.5)*u*6.;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=min((2.+u*8.)*px/-v.z,500.);a=smoothstep(0.,.08,u)*(1.-smoothstep(.3,1.,u));}', fragmentShader: 'uniform sampler2D m;varying float a;void main(){gl_FragColor=vec4(vec3(.62,.6,.68),texture2D(m,gl_PointCoord).a*a*.4);}' })); smoke.frustumCulled = false; smoke.renderOrder = 4; root.add(smoke);
   const TOUCH = 4.2, v0 = 58, zAt = t => { if (t < TOUCH) return (TOUCH - t) * v0; const d = t - TOUCH; return -(v0 * d - 3.7 * d * d) ; }, stopT = TOUCH + 6.4;
   return {
-    id: 'newark', name: 'Newark', root, sky: sk, dur: 17, fog: ['#46566e', 120, 900], hemi: ['#adbcca', '#665e56', 1.05], key: ['#d3dde8', 1.1, [-.5, .7, .35]], env: .95, night: .8, wet: .6, exposure: 1.14, shafts: .25, shadow: 60,
+    id: 'newark', name: 'Newark', root, sky: sk, dur: 17, cuts: [6.3, stopT], fog: ['#46566e', 120, 900], hemi: ['#adbcca', '#665e56', 1.05], key: ['#d3dde8', 1.1, [-.5, .7, .35]], env: .95, night: .8, wet: .6, exposure: 1.14, shafts: .25, shadow: 60,
     update(t, dt, cat, camera, env, jet) {
       cat.group.visible = false; const down = t >= TOUCH, d = Math.max(0, t - TOUCH); su.u.value = clamp(d / 2.6, 0, 1);
       if (t < stopT) { const z = zAt(t), y = down ? 2.95 : 2.95 + (TOUCH - t) * 5.2 * smooth(0, 1.4, TOUCH - t + .35); jet.position.set(0, y, z); jet.rotation.set(down ? .07 * (1 - smooth(0, 1.6, d)) : .085, 0, down ? 0 : Math.sin(t * 1.3) * .02); }

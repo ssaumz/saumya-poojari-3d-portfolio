@@ -22,7 +22,7 @@ My portfolio opens in a 3D world where you walk a small black cat from Mumbai to
 - **Projects where they belong:** TradoCompanion and InstaSecure in Mumbai, RU Student Assistant and Package Health Radar in New Jersey, TwoAnswers in New York.
 - **Three cities, three characters:** each has its own typeface, colours and wildlife.
 - **Quiet sound:** one calm ambient piece starts with your first click and plays throughout. Now and then there is distant traffic in Mumbai, or a far-off train or siren in New Jersey and New York. One button mutes everything.
-- **Living streets:** traffic, pedestrians and trains, pigeons in Mumbai, gulls and snow in Jersey City, wet roads and the odd rat in Manhattan.
+- **Living streets:** traffic, trains, and people who wait for the light, step round each other and stop at shop windows. Pigeons in Mumbai, gulls and snow in Jersey City, wet roads and the odd rat in Manhattan.
 - **A cat with habits:** its paws stay planted as it walks. It grooms, stretches, sniffs, stalks pigeons, purrs, and falls asleep if you leave it alone.
 - **Works on phones and tablets:** on-screen stick, drag to look, pinch to zoom, and layouts for portrait and landscape.
 - **One look for everyone:** there are no graphics settings. Slower machines quietly draw fewer pixels.
@@ -42,7 +42,8 @@ My portfolio opens in a 3D world where you walk a small black cat from Mumbai to
 - JavaScript (ES modules), HTML and CSS
 - [Vite](https://vite.dev) for development and production builds
 - Web Audio API, playing music and city sounds made for this site
-- Python and FFmpeg, only for generating textures and sound files
+- Python and FFmpeg, only for preparing textures, walks and sound files
+- Free assets: surface scans, leaf scans and room photographs from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) (CC0), walks from the [CMU Motion Capture Database](http://mocap.cs.cmu.edu)
 
 ## Run it locally
 
@@ -91,4 +92,4 @@ The live site at [ssaumz.vercel.app](https://ssaumz.vercel.app) is hosted on Ver
 
 ## License
 
-The code is under the [MIT License](LICENSE). Licences for three.js and the fonts, and the credit for the cat’s meow, are in [`public/third-party-notices.txt`](public/third-party-notices.txt).
+The code is under the [MIT License](LICENSE). Licences for three.js and the fonts, and the credits for the scans, the motion capture and the cat’s meow, are in [`public/third-party-notices.txt`](public/third-party-notices.txt).

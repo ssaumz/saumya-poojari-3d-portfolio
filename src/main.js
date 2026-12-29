@@ -1,15 +1,19 @@
 import * as THREE from './three.js';
 import { STOPS, CERTS } from './data.js';
-import { Builder, lerp, clamp, rng, halos, smooth } from './kit.js';
+import { Builder, lerp, clamp, rng, halos, smooth, LIGHT, STREET as STREET_ } from './kit.js';
+import { Wheels } from './vehicles.js';
 import { Cat } from './cat.js';
 import { makePlane } from './plane.js';
 import { breath, pace } from './pace.js';
 import { growCat, dismiss } from './prep.js';
 import { People } from './people.js';
+import { drive } from './route.js';
+import { Crowd } from './crowd.js';
 import { Birds, Rats } from './wild.js';
 import { buildOverview, PLACES } from './overview.js';
-import { loadTextures, U } from './materials.js';
+import { loadTextures, pictures, U } from './materials.js';
 import { Pipeline } from './pipeline.js';
+import { Passage, pose } from './passage.js';
 import { quality, TARGET } from './quality.js';
 import { sound } from './sound.js';
 import { $, card, placeCard, passport, certificate, toast, unavailable, progress } from './ui.js';
@@ -19,7 +23,7 @@ let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: fals
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); unavailable('The 3D view stopped.', true); });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; const pipe = new Pipeline(renderer), pmrem = new THREE.PMREMGenerator(renderer); renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.debug.checkShaderErrors = import.meta.env.DEV; renderer.localClippingEnabled = true;
 
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .1, 3600), fog = new THREE.Fog('#fff', 50, 260); scene.fog = fog; scene.background = new THREE.Color('#1c1d1e');
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .1, 3600), fog = new THREE.Fog('#fff', 50, 260); scene.fog = fog; scene.background = new THREE.Color('#1c1d1e'); pipe.touch = touch; const passage = new Passage(pipe, camera, calm);
 const hemi = new THREE.HemisphereLight(), key = new THREE.DirectionalLight(), fill = new THREE.PointLight('#fff2e4', 1.6, 6, 1.7); scene.add(hemi, key, key.target, fill); hemi.layers.enable(1); key.layers.enable(1);
 key.castShadow = true;  Object.assign(key.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 110 }); key.shadow.bias = -.0006; key.shadow.normalBias = .05;
 const CAT = .58; let cat; // grown in the background, see boot
@@ -45,11 +49,12 @@ function dress(w) {
     const beam = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, vertexColors: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false })); beam.position.y = .7; beam.scale.y = .7; const paw = new THREE.Mesh(pawG, mat); paw.position.y = 1.75; paw.scale.setScalar(.5); g.add(new THREE.Mesh(ringG, mat), beam, paw); w.root.add(g); return { st, g, paw, mat, beam, x, z };
   });
   const r = rng(9), F = []; for (let i = 0, a = w.sRange[0] + 9; a < w.sRange[1] - 6; i++, a += (w.sRange[1] - w.sRange[0]) / 17) { const at = v => (typeof v === 'function' ? v(a) : v), wd = w.wallD && i % 4 === 2 ? w.wallD(a) : 1, wall = wd < 0, [x, z] = w.path.pos(a, wall ? wd : at(w.fishD[i % 4]) + r()); F.push({ x, z, y: wall ? 1.35 : i % 5 === 4 ? 1.6 : .6, on: true }); }
+  w.wheels = new Wheels(w.cars); w.root.add(w.wheels.group); w.mapHide.push(w.wheels.group);
   w.fish = F; w.fishM = new THREE.InstancedMesh(fishG, new THREE.MeshLambertMaterial({ color: '#ffc94d', emissive: '#c26a1a', emissiveIntensity: .75 }), F.length); w.fishM.frustumCulled = false; w.root.add(w.fishM);
   w.birds = new Birds(w.bird || 'pigeon', w.pigeons, w.path, w.ground); w.birdM = w.birds.mesh; w.root.add(w.birdM); w.rats = new Rats(w.rats || [], w.path, w.ground); w.root.add(w.rats.mesh); w.mapHide.push(w.rats.mesh);
   { // everyone on the street: the ones who stand, sit and sell come from the city files, the walkers are drawn from its outfits
     const q = rng(21), F = w.folk = new People(), seed = () => q(); for (const [x, y, z, ry, o, clip] of w.standing) F.add(o, x, y, z, ry, clip || ['stand', 'phone', 'talk', 'stand'][Math.floor(q() * 4)], .95 + q() * .09, q()); w.root.add(F.group); w.mapHide.push(F.group);
-    w.walk = Array.from({ length: Math.round(w.crowd * (touch ? .6 : 1)) }, (_, i) => { const o = w.outfits[i % w.outfits.length], v = (o.sari ? .95 : 1.15) + q() * .35, k = (o.long || o.sari || o.kurti ? .92 : .98) + q() * .08, p = F.add(o, 0, 0, 0, 0, o.bag ? 'stroll' : 'walk', k, q()); p.rate = v / (1.38 * k); const ln = w.lanes[Math.floor(q() * w.lanes.length)]; return { p, s: w.sRange[0] - 10 + q() * (w.sRange[1] - w.sRange[0] + 20), ln, j: (q() - .5) * .5, dir: q() < .5 ? 1 : -1, v, o: 0 }; }); }
+w.crowd_ = new Crowd(w, F, Math.round(w.crowd * (touch ? .6 : 1)), q); w.walk = w.crowd_.list; }
   for (const v of w.cars) if (v.rider) { v.rider.p = w.folk.add(v.rider.o, 0, -9, 0, 0, 'ride', .98, v.s % 1); }
   if (w.site) { w.dets = [...w.site.targets, [null, false]].map(([p, ok]) => { const b = new Builder(), k = ok ? '#4affb0' : '#ff5a6a', h = p ? 2 : .8, wd = p ? .95 : .95; b.kind = 'glow'; for (const x of [-1, 1]) for (const y of [-1, 1]) { b.box(x * wd / 2, y > 0 ? h / 2 - .26 : -h / 2, 0, .018, .26, .01, k); b.box(x * (wd / 2 - .13), y * h / 2, 0, .26, .018, .01, k); } b.sign(ok ? 'Helmet' : 'No helmet', 0, h / 2 + .04, 0, ok ? .8 : .72, .17, { bg: k, color: '#12221c', lit: 1 }); const g = b.build(); w.root.add(g); if (p) g.position.copy(p); return { g, me: !p }; }); }
   if (w.court) { const b = new THREE.Mesh(new THREE.SphereGeometry(.42, 24, 18), new THREE.MeshLambertMaterial({ color: '#f0772a' })); b.castShadow = true; const lm = new THREE.MeshLambertMaterial({ color: '#4a1f14' }); for (const [rx, ry] of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const l = new THREE.Mesh(new THREE.TorusGeometry(.42, .011, 6, 36), lm); l.rotation.set(rx, ry, 0); b.add(l); } b.position.copy(w.court.spot); w.root.add(b); w.ball = { m: b, v: new THREE.Vector3(), live: false, made: 0, rest: 0 }; }
@@ -72,26 +77,31 @@ async function upload(root) { const T = new Set(); root.traverse(o => { for (con
 let line = Promise.resolve(); const soon = {}, inLine = job => { const p = line.then(job); line = p.catch(() => {}); return p; };
 function ready(id) {
   if (S.worlds[id]) return Promise.resolve(S.worlds[id]);
-  return (soon[id] ||= inLine(async () => { try { const w = await make[id](); if (!w.envT) sunlight(w); if (!scene.environment) scene.environment = w.envT; await precompile(w.root, STREET(id)); await upload(w.root); return (S.worlds[id] = w); } finally { delete soon[id]; } }));
+  return (soon[id] ||= inLine(async () => { try { if (id !== 'world') await pictures(); const w = await make[id](); if (!w.envT) sunlight(w); if (!scene.environment) scene.environment = w.envT; await precompile(w.root, STREET(id)); await upload(w.root); return (S.worlds[id] = w); } finally { delete soon[id]; } }));
 }
 // Shaders are prepared before a place is shown, in the background where the browser can
 async function precompile(root, street = false) { const was = renderer.getRenderTarget(), f = fill.visible; renderer.setRenderTarget(pipe.rt); fill.visible = street; try { const p = renderer.compileAsync(root, camera, scene); renderer.setRenderTarget(was); fill.visible = f; await Promise.race([p, wait(4000)]); } catch { renderer.setRenderTarget(was); fill.visible = f; } }
 const STREET = id => id === 'mumbai' || id === 'jersey' || id === 'newyork';
 // Scenes that play once are freed as soon as they are over. A phone also lets go of a city once the cat has left it for another
 const ONCE = new Set(['flight', 'newark', 'tunnel']), spare = id => { if (touch && id !== 'world') for (const k of Object.keys(S.worlds)) if (STREET(k) && k !== id && k !== S.world?.id && !soon[k]) release(k); };
-function release(id) { const w = S.worlds[id]; delete S.worlds[id]; w.root.traverse(o => { if (o === jet || o.parent === jet) return; if (!KEEP.has(o.geometry)) o.geometry?.dispose(); for (const m of [].concat(o.material || [])) if (m.map?.isCanvasTexture) { m.map.dispose(); m.dispose(); } o.dispose?.(); }); w.envT?.dispose(); }
+function release(id) { const w = S.worlds[id]; delete S.worlds[id]; w.root.traverse(o => { if (o === jet || o.parent === jet) return; if (!KEEP.has(o.geometry)) { const g = o.geometry; g?.dispose(); (g?.light || g?.full)?.dispose(); } for (const m of [].concat(o.material || [])) if (m.map?.isCanvasTexture) { m.map.dispose(); m.dispose(); } o.dispose?.(); }); w.envT?.dispose(); }
 const HEARD = { mumbai: 'mumbai', jersey: 'us', newyork: 'us' }; // whose city sounds play on each street. The other scenes only have the music
 function enter(id) {
   if (S.world) { S.world.leave?.(); S.world.root.removeFromParent(); if (ONCE.has(S.world.id) && id !== S.world.id) release(S.world.id); } const w = S.worlds[id]; S.world = w; scene.add(w.root); w.enter?.();
-  { const q = w.shadow || 26, k = key.shadow.camera; Object.assign(k, { left: -q, right: q, top: q, bottom: -q, far: w.shadow ? 1200 : 110 }); k.updateProjectionMatrix(); key.shadow.normalBias = w.shadow ? .5 : .05; key.shadow.bias = w.shadow ? -.0012 : -.0006; S.fresh = true; S.live = !w.shadow; }
+  { const q = w.shadow || 26, k = key.shadow.camera; Object.assign(k, { left: -q, right: q, top: q, bottom: -q, far: w.shadow ? 1200 : 110 }); k.updateProjectionMatrix(); key.shadow.normalBias = w.shadow ? .5 : .05; key.shadow.bias = w.shadow ? -.0012 : -.0006; S.fresh = true; S.live = !w.shadow; quality.rest(); }
   fog.color.set(w.fog[0]); fog.near = w.fog[1]; fog.far = w.fog[2]; hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2]; key.color.set(w.key[0]); key.intensity = w.key[1]; key.dir = new THREE.Vector3(...w.key[2]).normalize();
   document.body.dataset.city = id; sound.arrive(S.trip ? null : HEARD[id]); cat.reset(); c.was = null; cat.scarf(id === 'jersey' || id === 'newyork' || id === 'tunnel' ? '#d4213d' : '#ffb02e'); cat.group.scale.setScalar(CAT); cat.night = w.night ?? .5; cat.act = null; cat.still = 0; light(w); cat.group.rotation.set(0, 0, 0); cat.group.visible = true; fill.visible = STREET(id); if (STREET(id)) place(...w.start); $('#chapter').textContent = { tunnel: 'Under the Hudson' }[id] || w.name;
 }
 function sunlight(w) { // reflections come from the world's own sky
   const e = new THREE.Scene(), k = w.sky.clone(); k.position.set(0, 0, 0); e.add(k); const g = new THREE.Mesh(new THREE.CircleGeometry(300, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(w.hemi[1]).multiplyScalar(.45) })); g.position.y = -14; e.add(g); w.envT = pmrem.fromScene(e, .02, .1, 900).texture;
 }
+// Once the street stands, glass, cars and wet ground reflect that street as well: it is photographed once, all round, from the middle of the road
+function reflect(w) {
+  if (w.street) return; w.street = true; const [x, z] = w.path.pos(w.path.locate(c.p.x, c.p.z)[0], 0), old = w.envT, show = [cat.group, fill].map(o => [o, o.visible]); for (const [o] of show) o.visible = false;
+  w.envT = pmrem.fromScene(scene, .012, .3, 900, { size: touch ? 128 : 256, position: new THREE.Vector3(x, 3.4, z) }).texture; scene.environment = w.envT; old.dispose(); for (const [o, v] of show) o.visible = v;
+}
 function light(w) {
-  scene.environment = w.envT; scene.environmentIntensity = w.env ?? .7; U.night.value = w.night ?? .5; U.wetness.value = w.wet ?? 0; pipe.exposure = w.exposure ?? 1.05; pipe.warm.set(w.warm || '#fff'); pipe.shafts = w.shafts ?? .5;
+  scene.environment = w.envT; scene.environmentIntensity = w.env ?? .7; U.night.value = w.night ?? .5; U.wetness.value = w.wet ?? 0; U.grime.value = w.grime ?? .3; pipe.exposure = w.exposure ?? 1.05; pipe.warm.set(w.warm || '#fff'); pipe.shafts = w.shafts ?? .5;
   U.sun.value.copy(w.sky.u.sun.value); U.sunC.value.copy(w.sky.u.sunC.value).multiplyScalar(w.haze ?? .5);
 }
 function place(s, d, yaw) { const w = S.world, [x, z] = w.path.pos(s, d); c.p.set(x, w.ground(s, d), z); c.v.set(0, 0, 0); c.yaw = yaw ?? w.path.heading(s); c.speed = c.real = c.spin = c.load = 0; c.was = null; cat.reset(); c.grounded = true; S.yaw = w.path.heading(s); S.pitch = .3; S.snap = true; }
@@ -127,16 +137,31 @@ function open(st) {
 }
 function close() { if (!S.open) return; S.free = 0; S.open = null; c.sit = false; $('#card').hidden = true; $('#touch').hidden = !touch || S.mode !== 'play'; document.activeElement?.blur?.();  }
 async function go(id) {
-  const st = STOPS.find(s => s.id === id); close(); focusPlace(null); started();
-  const w = S.worlds[st.world]; if (S.world !== w || !w) await through(st.world, st.place, { mumbai: 'Mumbai', jersey: 'New Jersey', newyork: 'New York' }[st.world], 'Next stop');
-  const side = st.side || 1; place(st.s - 1.5, S.world.goD[side > 0 ? 1 : 0]); c.yaw = S.world.path.face(st.s, side) + Math.PI; S.yaw = S.world.path.heading(st.s); await frames(2); open(st);
+  const st = STOPS.find(s => s.id === id), w = S.worlds[st.world], side = st.side || 1, stand = () => { place(st.s - 1.5, S.world.goD[side > 0 ? 1 : 0]); c.yaw = S.world.path.face(st.s, side) + Math.PI; S.yaw = S.world.path.heading(st.s); };
+  if (S.world !== w || !w) { close(); focusPlace(null); started(); await through(st.world, st.place, { mumbai: 'Mumbai', jersey: 'New Jersey', newyork: 'New York' }[st.world], 'Next stop', { s: st.s, set: stand }); await wait(calm ? 0 : 700); if (S.mode === 'play') open(st); return; }
+  passage.freeze(); close(); started(); stand(); open(st); await frames(2); passage.melt(.8); // a jump along the same street melts from one place into the other
 }
-async function through(id, text, route, from = 'Boarding pass') { S.mode = 'fade'; $('#fade').dataset.city = id; $('#fText').textContent = text; $('#fRoute').textContent = route; $('#fFrom').textContent = from; $('#fade').classList.add('on'); const t = performance.now(); await wait(calm ? 50 : 600); await quickly(id); await frames(2); enter(id); spare(id); await warm(); await wait(Math.max(calm ? 200 : 450, (calm ? 0 : 1500) - (performance.now() - t))); S.mode = STREET(id) ? 'play' : id === 'world' ? 'world' : 'flight'; uiFor(); $('#fade').classList.remove('on'); }
-// Behind the ticket nothing moves, so the building may take bigger steps
+// ── from one scene to the next ──────────────────────────────
+const LIGHT_OF = { mumbai: '#e6ac7c', jersey: '#bd8f94', newyork: '#4a4652', world: '#dba08c', tunnel: '#0b0b0d' };
+// The view from above a street, just behind where the cat will stand. The map and the city share it, so the dive from one ends where the other begins
+const above = (id, s, y = 34, back = 30, mat) => { const P = STREET_[id], [x, z] = P.pos(s - back, -2), [a, b] = P.pos(s + back * 1.1, 1); return pose([x, y, z], [a, 3, b], mat); };
+// set: puts the cat where it should be. s: how far along the street that is
+async function through(id, text, route, from = 'Boarding pass', { s = 20, set } = {}) {
+  const was = S.world, f = $('#fade'), air = id === 'world' || was.id === 'world' || (STREET(id) && STREET(was.id)); S.mode = 'fade'; uiFor(); f.dataset.city = id; $('#fText').textContent = text; $('#fRoute').textContent = route; $('#fFrom').textContent = from; f.classList.add('on', 'glide'); $('#title').classList.add('gone');
+  if (was.id === 'world') passage.move('out', 1.9, above(id, s, 34, 30, was.at[id]), 2.6); else if (STREET(was.id)) passage.move('out', 1.5, air ? above(was.id, -c.p.z) : C => ({ p: C.position.clone().addScaledVector(C.getWorldDirection(new THREE.Vector3()), 4.5), q: C.quaternion.clone() }));
+  let there = !!S.worlds[id] && (id !== 'world' || S.worlds[id].has.jersey); const b = pace.budget; pace.budget = 8; ready(id).then(() => (there = id !== 'world' || there)).catch(() => {}); // the next place goes up while the camera is on its way
+  await wait(calm ? 50 : was.id === 'world' ? 1250 : 850); pace.budget = b; await passage.veil(there ? (air ? .55 : .9) : 1, calm ? .2 : .55, was.id === 'tunnel' ? '#ffe6c8' : LIGHT_OF[id]);
+  if (!there) await passage.veil(1, .1); try { await quickly(id); } catch (e) { console.error(e); S.mode = STREET(was.id) ? 'play' : was.id === 'world' ? 'world' : 'flight'; passage.trip = null; passage.veil(0, .6); f.classList.remove('on'); uiFor(); toast('That place couldn’t load. Please try again.'); throw e; }
+  passage.freeze(); passage.trip = null; enter(id); spare(id); set?.(); S.mode = STREET(id) ? 'play' : id === 'world' ? 'world' : 'flight'; await warm(); await wait(calm ? 50 : 120);
+  passage.veil(0, 0); if (STREET(id)) passage.move('in', 2.3, air ? above(id, s) : above(id, -c.p.z, 11, 12)); else if (id === 'world' && STREET(was.id)) passage.move('in', 2.6, above(was.id, -c.p.z, 34, 30, S.world.at[was.id]), 1.2); passage.melt(air ? 1.1 : .9); quality.rest(); uiFor(); setTimeout(() => { if (S.mode !== 'fade') f.classList.remove('on'); }, calm ? 200 : 900);
+}
+// Behind a full haze nothing moves, so the building may take bigger steps
 async function quickly(id) { if (S.worlds[id] && id !== 'world') return; const f = pace.frame, b = pace.budget; pace.frame = false; pace.budget = 24; $('#fade').classList.add('busy'); try { const w = await ready(id); if (id === 'world') await charts(w); } finally { pace.frame = f; pace.budget = b; $('#fade').classList.remove('busy'); } }
-async function warm() { S.snap = true; tick(1 / 60); const { sea } = S.world; if (sea?.mirror) { sea.mirror(true); camera.updateMatrixWorld(); for (let i = 0; i < 2; i++) sea.onBeforeRender(renderer, scene, camera); } /* so the mirror is ready before the coast comes into view */ await frames(2); }
+// Someone pressed Start before there was anything to see: the ticket waits with them
+async function first(id, text, route, from, set) { S.mode = 'fade'; const f = $('#fade'); f.dataset.city = id; $('#fText').textContent = text; $('#fRoute').textContent = route; $('#fFrom').textContent = from; f.classList.add('on'); await quickly(id); enter(id); set?.(); await warm(); await wait(300); S.mode = 'play'; uiFor(); passage.move('in', 2.3, above(id, -c.p.z, 16, 18)); f.classList.remove('on'); }
+async function warm() { S.snap = true; tick(1 / 60); const { sea } = S.world; if (sea?.mirror) { sea.mirror(true); camera.updateMatrixWorld(); for (let i = 0; i < 2; i++) sea.onBeforeRender(renderer, scene, camera); } /* so the mirror is ready before the coast comes into view */ await frames(2); if (STREET(S.world.id)) reflect(S.world); }
 async function landed() { if (S.landing) return; S.landing = true; await through('newyork', 'Mind the gap. Manhattan is upstairs.', 'New York', 'World Trade Center'); S.landing = false; }
-async function ride() { close(); await through('tunnel', 'Exchange Place to World Trade Center.', 'PATH', 'All aboard'); S.world.reset(); setTimeout(() => ready('newyork'), 1200); $('#pa').textContent = 'NJ'; $('#pb').textContent = 'NY'; }
+async function ride() { close(); await through('tunnel', 'Exchange Place to World Trade Center.', 'PATH', 'All aboard', { set: () => S.world.reset() }); setTimeout(() => ready('newyork'), 1200); $('#pa').textContent = 'NJ'; $('#pb').textContent = 'NY'; }
 // ── the flight: one continuous journey from Mumbai to Newark ──
 const skip = () => { if (S.trip) S.trip.skip = true; if (S.cine) S.cine.t = S.cine.dur; };
 const env = { fog, hemi, key, look: new THREE.Vector3() }, jetPlane = () => jet || (jet = makePlane({ gear: true }));
@@ -145,12 +170,14 @@ function scene_(dur, fn, own = true) {
   if (S.trip.skip) return Promise.resolve(); S.mode = 'cine'; uiFor(); cat.group.visible = false; if (own) S.world.root.add(jetPlane());
   return new Promise(done => { S.cine = { t: 0, dur, fn, done, own, at: S.trip.at }; });
 }
-async function cloudCut(id, dusk) { if (S.trip.skip) return; const f = $('#fade'); f.classList.add('cloud', 'on'); f.classList.toggle('dusk', !!dusk); await wait(560); await ready(id); enter(id); await frames(3); setTimeout(() => f.classList.remove('on'), 60); }
+async function cloudCut(id, dusk) { if (S.trip.skip) return; await passage.veil(1, .55, dusk ? '#5a5862' : '#e9c9c4'); await ready(id); passage.freeze(); enter(id); await frames(3); passage.veil(0, 0); passage.melt(1); }
+// Where a scene changes its viewpoint, one shot melts into the next
+const shots = w => { let was = 0; return (t, dt) => { if (w.cuts.some(q => was <= q && t > q && was)) passage.melt(.9, .03); was = t; w.update(t, dt, cat, camera, env, jet); }; };
 const TRIP = 6.4 + 9.2 + 32 + 9 + 17; // seconds, for the route bar
 async function fly() {
   close(); if (calm) { await through('jersey', 'Welcome to New Jersey. Mind the snow.', 'BOM → EWR', 'Arrivals'); return; }
   S.trip = { at: 0, skip: false }; $('#pa').textContent = 'BOM'; $('#pb').textContent = 'EWR';
-  try { await taxi(); await takeoff(); await cloudCut('flight'); spare('flight'); ready('newyork').then(() => ready('jersey')); if (!S.trip.skip) { const w = S.world; w.z = 0; await scene_(w.dur, (t, dt) => w.update(t, dt, cat, camera, env), false); } await cloudCut('newyork', true); await arrive(); await cloudCut('newark', true); if (!S.trip.skip) { const w = S.world; await scene_(w.dur, (t, dt) => w.update(t, dt, cat, camera, env, jet)); } }
+  try { passage.melt(1); await taxi(); if (!S.trip.skip) passage.melt(.8, .03); await takeoff(); await cloudCut('flight'); spare('flight'); ready('newyork').then(() => ready('jersey')); if (!S.trip.skip) { const w = S.world; w.z = 0; await scene_(w.dur, shots(w), false); } await cloudCut('newyork', true); await arrive(); await cloudCut('newark', true); if (!S.trip.skip) { const w = S.world; await scene_(w.dur, shots(w)); } }
   finally { S.trip = null; } await through('jersey', 'Welcome to New Jersey. Mind the snow.', 'EWR', 'Arrivals');
 }
 // Out of the parking stand, round the corner and onto the runway
@@ -159,14 +186,14 @@ const taxi = () => { const [rx, rz] = S.world.runway, R = 9, straight = 17; c.p.
   jet.position.set(d < straight ? rx - R - straight + d : rx - R + Math.sin(a) * R, 2.95 + Math.sin(t * 9) * .012, rz + R - (1 - Math.cos(a)) * R - out); jet.rotation.set(0, a - Math.PI / 2, 0);
   camera.position.set(rx + 11 - t * .5, 1.5 + t * .22, rz - 27 + t * 1.1); v2.copy(jet.position); v2.y += 1.2; v2.x += 2; camera.lookAt(v2); }); };
 const takeoff = () => { const [rx, rz] = S.world.runway, z0 = rz - 3; return scene_(9.2, t => { const z = z0 - 1.2 * t - 2.7 * t * t, l = Math.max(0, t - 3.7), y = 2.95 + l * l * 1.35; jet.position.set(rx - l * l * .5, y, z); jet.rotation.set(Math.min(.24, l * .16), l * .045, Math.min(.2, l * .05)); if (t < 4.4) { camera.position.set(rx - 17 + t * .7, 1.7 + t * .12, rz - 32 - t * 4.5); v2.copy(jet.position); v2.y += 1.5; } else { const k = Math.min(1, (t - 4.4) / 2.2), e = k * k * (3 - 2 * k); v1.set(rx - 13.9, 2.2, rz - 51.8).lerp(v2.set(jet.position.x + 15, jet.position.y + 5.5, jet.position.z + 34), e); camera.position.copy(v1); v2.copy(jet.position); v2.x -= 7 * e; v2.y += 1.5; v2.z -= 14 * e; } camera.lookAt(v2); }); };
-const arrive = () => { c.p.set(-60, 0, -150); return scene_(9, t => { const u = t / 9, z = -350 + u * 250, x = -66 - Math.sin(u * 2) * 8; jet.position.set(x, 74 - u * 30, z); jet.rotation.set(-.05, Math.PI - .05, -.08 * Math.sin(u * 3)); camera.position.set(x - 30 + u * 9, 90 - u * 36, z - 40 + u * 5); v2.set(x + 15, 48 - u * 14, z + 24); camera.lookAt(v2); }); };
+const arrive = () => { c.p.set(-60, 0, -150); return scene_(9, t => { const u = t / 9, z = -436 + u * 196, x = -66 - Math.sin(u * 2) * 8; jet.position.set(x, 74 - u * 30, z); jet.rotation.set(-.05, Math.PI - .05, -.08 * Math.sin(u * 3)); camera.position.set(x - 30 + u * 9, 90 - u * 36, z - 40 + u * 5); v2.set(x + 15, 48 - u * 14, z + 24); camera.lookAt(v2); }); };
 
 // ── modes ───────────────────────────────────────────────────
 function focusPlace(p) { const w = S.world; if (!w || w.id !== 'world') return; w.state.focus = p; $('#card').hidden = !p; $('#title').classList.toggle('gone', !!p); if (p) placeCard(p, seen); }
-async function showWorld() { if (S.mode === 'fade' || S.mode === 'cine') return; if (S.world.id === 'world') return focusPlace(null); close(); if (STREET(S.world.id)) S.last = [S.world.id, c.s, c.d]; await through('world', 'Pick a place, or just enjoy the view.', 'The map', 'World overview'); focusPlace(null); }
-const REMEMBER = 'cat-place'; addEventListener('pagehide', () => { if (STREET(S.world?.id) && S.mode === 'play') S.last = [S.world.id, c.s, c.d]; try { if (S.last) sessionStorage.setItem(REMEMBER, JSON.stringify(S.last)); } catch { /* private mode */ } });
+async function showWorld() { if (S.mode === 'fade' || S.mode === 'cine') return; if (S.world.id === 'world') return focusPlace(null); close(); if (STREET(S.world.id)) S.last = [S.world.id, c.s, c.d, -c.p.z]; await through('world', 'Pick a place, or just enjoy the view.', 'The map', 'World overview'); focusPlace(null); }
+const REMEMBER = 'cat-place'; addEventListener('pagehide', () => { if (STREET(S.world?.id) && S.mode === 'play') S.last = [S.world.id, c.s, c.d, -c.p.z]; try { if (S.last) sessionStorage.setItem(REMEMBER, JSON.stringify(S.last)); } catch { /* private mode */ } });
 try { const l = JSON.parse(sessionStorage.getItem(REMEMBER) || 'null'); if (l && STREET(l[0]) && isFinite(l[1]) && isFinite(l[2])) S.last = l; } catch { /* private mode */ }
-async function play() { if (S.mode !== 'world') return; focusPlace(null); const l = S.last; started(); await through(l ? l[0] : 'mumbai', l ? 'Right where you left off.' : 'Walk, run, jump, meow.', { jersey: 'New Jersey', newyork: 'New York' }[l?.[0]] || 'Mumbai', 'Play'); if (l) { place(l[1], l[2]); } help(); }
+async function play() { if (S.mode !== 'world') return; focusPlace(null); const l = S.last; started(); const at = [l ? l[0] : 'mumbai', l ? 'Right where you left off.' : 'Walk, run, jump, meow.', { jersey: 'New Jersey', newyork: 'New York' }[l?.[0]] || 'Mumbai', 'Play']; if (S.world) await through(...at, { s: l ? l[3] ?? l[1] : 0, set: l && (() => place(l[1], l[2])) }); else await first(...at, l && (() => place(l[1], l[2]))); help(); }
 function uiFor() { const m = S.mode, f = m === 'flight', st = m === 'play'; $('#flight').hidden = !f && m !== 'cine'; $('#land').textContent = m === 'cine' ? 'Skip flight' : 'Skip ride'; $('#hud').hidden = m === 'cine'; if (!st) $('#help').hidden = true; $('#route').className = S.world.id === 'tunnel' ? 'train' : ''; $('#touch').hidden = !touch || !st; $('#prompt').hidden = true; $('#title').classList.toggle('gone', m !== 'world'); $('#title').inert = m !== 'world'; $('#pins').hidden = m !== 'world'; $('#cap').hidden = m !== 'world'; for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', (b.dataset.mode === 'world') === (m === 'world')); }
 let began = false; function started() { if (began) return; began = true; sound.start(); }
 let helped = false; function help() { if (helped) return; helped = true; const h = $('#help'); h.hidden = false; h.innerHTML = touch ? 'Use the stick to walk, push it all the way to run. Drag to look around, pinch to zoom.' : '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk &nbsp; <kbd>Shift</kbd> run &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>E</kbd> open'; setTimeout(() => h.classList.add('gone'), 9000); setTimeout(() => (h.hidden = true), 10000); }
@@ -186,7 +213,7 @@ const R = .22;
 function physics(dt) {
   const w = S.world, still = S.open || S.mode !== 'play'; const mag = still ? 0 : Math.hypot(input.x, input.y), top = input.run ? 7.6 : 3.1; let want = mag * top;
   if (mag > .08) { const tgt = S.yaw + Math.atan2(-input.x, input.y), d = Math.atan2(Math.sin(tgt - c.yaw), Math.cos(tgt - c.yaw)); c.spin = lerp(c.spin, clamp(d * 11, -8.5, 8.5), 1 - Math.exp(-dt * 20)); want *= clamp(1.3 - Math.abs(d) * .55, .15, 1); /* a sharp turn is made on the spot */ S.idle = 0; } else { c.spin = lerp(c.spin, 0, 1 - Math.exp(-dt * 16)); S.idle += dt; } c.yaw += c.spin * dt; c.turn = clamp(c.spin * .14, -1, 1); if (c.load && (c.load -= dt) <= 0) leap(8.8);
-  c.speed = lerp(c.speed, want, 1 - Math.exp(-dt * (want > c.speed ? 5.5 : 9))); if (c.speed < .05) c.speed = 0;
+  { const dv = (want - c.speed) * (1 - Math.exp(-dt * (want > c.speed ? 9 : 11))); c.speed += clamp(dv, -19 * dt, 10.5 * dt); } /* a body with weight: it gathers speed and brakes, it does not switch */ if (c.speed < .05) c.speed = 0;
   if (still && S.open) { c.speed = 0; } let nx = c.p.x + Math.sin(c.yaw) * c.speed * dt, nz = c.p.z + Math.cos(c.yaw) * c.speed * dt;
   let [s, d] = w.path.locate(nx, nz); const s0 = clamp(s, ...w.sRange); let d0 = clamp(d, w.dMin(s0), w.dMax(s0)); if (w.ground(s0, d0) > c.p.y + .35) d0 = w.path.locate(c.p.x, c.p.z)[1]; if (s0 !== s || d0 !== d) [nx, nz] = w.path.pos(s0, d0);
   let floor = w.ground(s0, d0);
@@ -232,17 +259,19 @@ function street(dt) {
   if (S.mode !== 'play' || S.open) near = null; if (near !== S.near) { S.near = near; const p = $('#prompt'); p.hidden = !near; if (near) p.lastElementChild.textContent = near === 'ball' ? 'Take the shot' : near.st.kind === 'gate' ? 'Go to departures' : near.st.kind === 'path' ? 'PATH station' : near.st.kind === 'skills' ? 'Technical skills' : near.st.title === 'Hi, I’m Saumya' ? 'Home' : near.st.title; }
   w.fish.forEach((f, i) => { if (f.on && S.mode === 'play' && Math.abs(f.x - c.p.x) < .85 && Math.abs(f.z - c.p.z) < .85 && Math.abs(f.y - c.p.y - .5) < 1.1) { f.on = false; const n = w.fish.filter(q => !q.on).length; toast(n === w.fish.length ? 'Every fish on the street. Very full cat.' : `${n} of ${w.fish.length} fish`); } s1.setScalar(f.on ? .62 : 0); w.fishM.setMatrixAt(i, m1.compose(v1.set(f.x, f.y + Math.sin(t * 2 + i) * .1, f.z), q1.setFromEuler(e1.set(0, t * 1.3 + i, 0)), s1)); }); w.fishM.instanceMatrix.needsUpdate = true;
   { const q = { x: c.p.x, z: c.p.z, speed: c.speed, loud: c.meow > 0 }; w.birds.update(dt, t, q); w.rats.update(dt, t, q); }
-  for (const q of w.walk) {
-    const d = typeof q.ln === 'function' ? q.ln(q.s) : q.ln, [hx, hz] = w.path.pos(q.s, d + q.j + q.o), cd = Math.hypot(hx - c.p.x, hz - c.p.z); q.o = lerp(q.o, cd < 1.5 && S.mode === 'play' ? (d + q.j + q.o > c.d ? .9 : -.9) : 0, 1 - Math.exp(-dt * 3)); q.s += q.v * q.dir * dt; if (q.s > w.sRange[1] + 10) q.s = w.sRange[0] - 10; if (q.s < w.sRange[0] - 10) q.s = w.sRange[1] + 10;
-    const p = q.p; [p.x, p.z] = w.path.pos(q.s, d + q.j + q.o); p.y = w.ground(q.s, d); p.ry = w.path.heading(q.s) + (q.dir < 0 ? Math.PI : 0); p.hide = Math.abs(d - (w.dHide ?? 99)) < .1 || (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 1.1 && camera.position.y < p.y + 2.3) || (S.open && S.open.s && Math.abs(q.s - S.open.s + 2) < 11);
-  }
+  w.crowd_.update(t, dt, { on: S.mode === 'play', low: c.p.y < 1, s: c.s, d: c.d, still: S.idle || 0, vs: c.speed * Math.cos(c.yaw - w.path.heading(c.s)) });
+  for (const { p, s } of w.walk) p.hide = (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 1.1 && camera.position.y < p.y + 2.3) || !!(S.open && S.open.s && Math.abs(s - S.open.s + 2) < 11);
+  const soft = w.cars.some(v => v.route) ? [{ x: c.p.x, z: c.p.z, r: c.p.y < 2 ? .5 : -9 }, ...w.walk.flatMap(m => { const { x, z } = m.p, vx = (x - (m.ox ?? x)) / dt, vz = (z - (m.oz ?? z)) / dt; m.ox = x; m.oz = z; const now = { x, z, r: .34 }; return vx * vx + vz * vz < .1 || vx * vx + vz * vz > 9 ? [now] : [now, { x: x + vx * .9, z: z + vz * .9, r: .34 }]; })] /* where they are, and where they are about to step */ : null;
   for (const v of w.cars) { // keep distance, stop for the cat and for red lights
-    const d = typeof v.d === 'function' ? v.d(v.s) : v.d, ds = (c.s - v.s) * v.dir, block = ds > 0 && ds < v.L + 6 && Math.abs(c.d - d) < 2.2 && c.p.y < 2; v.at = d; let gap = w.sg ? w.sg.wait(t, v.s, v.dir) - v.L - .4 : 1e3; if (gap < -1.5) gap = 1e3; for (const o of w.cars) if (o !== v && Math.abs((o.at ?? 1e3) - d) < 1.3) { const g = (o.s - v.s) * v.dir; if (g > 0) gap = Math.min(gap, g - v.L - o.L - 1.8); } if (block) gap = 0;
+    if (v.route) { const edge = drive(v, dt, t, w, soft), hide = S.open && S.open.s && Math.abs(v.s - S.open.s + 2) < 19 && v.at < 50; v.k = lerp(v.k, hide ? 0 : 1, 1 - Math.exp(-dt * 7)); v.g.scale.setScalar(clamp(Math.min(edge / 3, v.k), .001, 1)); const p = v.rider.p, a = v.yaw; p.x = v.g.position.x + Math.sin(a) * v.rider.z; p.z = v.g.position.z + Math.cos(a) * v.rider.z; p.y = v.g.position.y + v.rider.y; p.ry = a; p.hide = v.k < .9 || edge < 3; continue; }
+    const ax = v.L * .62, bends = typeof v.d === 'function', d0 = bends ? v.d(v.s - ax) : v.d, d1 = bends ? v.d(v.s + ax) : v.d, d = (d0 + d1) / 2, ds = (c.s - v.s) * v.dir, block = ds > 0 && ds < v.L + 6 && Math.abs(c.d - d) < 2.2 && c.p.y < 2; v.at = d; let gap = w.sg ? w.sg.wait(t, v.s, v.dir) - v.L - .4 : 1e3; if (gap < -1.5) gap = 1e3; for (const o of w.cars) if (o !== v && (o.dir === v.dir || o.cross) && Math.abs((o.at ?? 1e3) - d) < (o.cross ? 3.1 : 1.3)) { const g = (o.s - v.s) * v.dir; if (g > 0) gap = Math.min(gap, g - v.L - o.L - 1.8); } const A = (v.span || w.span)[0]; if (v.dir > 0 && v.s - A < .6 && w.cars.some(o => o.route && o.s < A + v.L + 7 && Math.abs(o.dd) < 9)) gap = 0; /* it appears once the way in is free */ if (block || w.crowd_.onRoad(v.s, v.dir, v.L + 5 + v.v * .8, d)) gap = 0;
     const want = Math.min(v.v0, Math.sqrt(Math.max(0, gap) * 5)); v.v = lerp(v.v, want, 1 - Math.exp(-dt * (want < v.v ? 6 : 1.1))); v.s += v.v * v.dir * dt; const [a, z] = v.span || w.span; if (v.s > z) v.s = a; if (v.s < a) v.s = z;
-    const [x, zz] = w.path.pos(v.s, d), bend = typeof v.d === 'function' ? Math.atan2(v.d(v.s + 1.5) - v.d(v.s - 1.5), 3) : 0; v.g.position.set(x, w.road.roadY(v.s, d), zz); v.g.rotation.y = w.path.heading(v.s) - bend + (v.dir < 0 ? Math.PI : 0);
+    const [x, zz] = w.path.pos(v.s, d), bend = Math.atan2(d1 - d0, 2 * ax); /* both axles keep to the lane, so the tail of a bus never swings out of it */ v.g.position.set(x, w.road.roadY(v.s, d), zz); v.g.rotation.y = w.path.heading(v.s) - bend + (v.dir < 0 ? Math.PI : 0);
     const edge = Math.min(v.s - a, z - v.s), hide = S.open && S.open.s && Math.abs(v.s - S.open.s + 2) < 19; v.k = lerp(v.k ?? 1, hide ? 0 : 1, 1 - Math.exp(-dt * 7)); v.g.scale.setScalar(clamp(Math.min(edge / 5, v.k), .001, 1)); if (v.rider) { const p = v.rider.p, a = v.g.rotation.y; p.x = x + Math.sin(a) * v.rider.z; p.z = zz + Math.cos(a) * v.rider.z; p.y = v.g.position.y + v.rider.y; p.ry = a; p.hide = v.k < .9 || edge < 5; } }
-  w.sg?.update(t);
+  w.wheels.update(camera, dt); w.sg?.update(t);
   if (w.dets) for (const q of w.dets) { const on = Math.abs(c.s - w.siteS) < 13; q.g.visible = on && S.mode !== 'cine'; if (q.me) q.g.position.set(c.p.x, c.p.y + .36, c.p.z); q.g.rotation.y = Math.atan2(camera.position.x - q.g.position.x, camera.position.z - q.g.position.z); }
+  for (const a of w.air || []) a.tick(c.p.x, w.ground(c.s, c.d), c.p.z); // litter and dust stay near the cat
+  key.intensity = w.key[1] * (1 - (w.clouds || 0) * (.5 + .5 * Math.sin(t * .13) * Math.sin(t * .049 + 1.3))); // thin cloud passing the sun
   w.update(t, dt, cat); camera.updateMatrixWorld(); w.folk.update(dt, camera);
 }
 
@@ -307,15 +336,15 @@ addEventListener('resize', () => { for (const p of PLACES) p.w2 = 0; }); let set
 addEventListener('resize', resized); screen.orientation?.addEventListener?.('change', resized); window.visualViewport?.addEventListener('resize', resized);
 // Small things (handles, bolts, crates) are skipped where they would be only a few pixels tall
 let turnOf = 0; function detail(w) {
-  if (!w.small) { w.small = []; w.root.traverse(o => { if (o.userData.reach) w.small.push(o); }); } const p = camera.position, n = w.small, step = S.snap || S.fresh ? 1 : 6; turnOf = (turnOf + 1) % step;
-  for (let i = turnOf; i < n.length; i += step) { const o = n[i], b = o.geometry.boundingSphere, d = v3.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(p) - b.radius; o.visible = d < o.userData.reach; }
+  if (!w.small) { w.small = []; w.root.traverse(o => { if (o.userData.reach || o.geometry?.light?.isBufferGeometry) w.small.push(o); }); } const p = camera.position, n = w.small, step = S.snap || S.fresh ? 1 : 6; turnOf = (turnOf + 1) % step;
+  for (let i = turnOf; i < n.length; i += step) { const o = n[i], b = o.geometry.boundingSphere, d = v3.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(p) - b.radius, g = o.geometry; if (o.userData.reach) o.visible = d < o.userData.reach; if (d > LIGHT + 1) { if (g.light) o.geometry = g.light; } else if (d < LIGHT - 1 && g.full) o.geometry = g.full; }
 }
 let drawn = 0; const draw = () => {
-  const w = S.world; detail(w); if (w.mirror) { const on = camera.position.y < 14; w.mirrorOn.value = on ? 1 : 0; if (on) { camera.updateMatrixWorld(); w.mirror.onBeforeRender(renderer, scene, camera); } } // what the wet street sees
+  const w = S.world; detail(w); if (cat.group.visible) cat.comb(pipe.h / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(.3, v3.copy(cat.group.position).distanceTo(camera.position)))); if (w.mirror) { const on = camera.position.y < 14; w.mirrorOn.value = on ? 1 : 0; if (on) { camera.updateMatrixWorld(); w.mirror.onBeforeRender(renderer, scene, camera); } } // what the wet street sees
   const now = performance.now(); if (S.fresh || S.snap || (S.live && now - drawn > quality.redraw)) { renderer.shadowMap.needsUpdate = true; S.fresh = false; drawn = now; } // shadows are redrawn 20 to 30 times a second, and once for the map
   pipe.render(scene, camera, w.sky.u.sun.value, key.dir);
 };
-let last = 0; function loop(now) { requestAnimationFrame(loop); if (touch && now - last < 10) return; /* a 120 Hz phone gains heat, not beauty */ const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw || .016); tick(dt); pipe.dof = lerp(pipe.dof, S.dof ? 1 : 0, 1 - Math.exp(-dt * 3)); pipe.focus = lerp(pipe.focus, S.dof || pipe.focus, 1 - Math.exp(-dt * 5)); draw();
+let last = 0; function loop(now) { requestAnimationFrame(loop); if (now - last < quality.gap) return; /* a 120 Hz phone gains heat, not beauty */ const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw || .016); passage.before(); tick(dt); passage.after(dt); if (passage.blind) return; pipe.dof = lerp(pipe.dof, S.dof ? 1 : 0, 1 - Math.exp(-dt * 3)); pipe.focus = lerp(pipe.focus, S.dof || pipe.focus, 1 - Math.exp(-dt * 5)); draw();
   if (!document.hidden && quality.watch(raw)) { if (quality.lean !== S.lean) effects(); size(); } }
 
 // ── buttons ─────────────────────────────────────────────────
@@ -342,6 +371,6 @@ let early = {}; export async function boot(e) {
   if (early.play) { early.ready = () => {}; await straight(); early.ready = play; return; }
   early.ready = () => { early.play = true; $('#fade').classList.add('on', 'busy'); }; await ready('world'); if (early.play) { await straight(); early.ready = play; return; }
   enter('world'); await charts(S.world, () => early.play); if (early.play) { await straight(); early.ready = play; return; } early.ready = play;
-  uiFor(); tick(.016); draw(); await frames(2); progress(1); pace.frame = true; pace.budget = 5; run(); reveal();
+  uiFor(); tick(.016); draw(); await frames(2); progress(1); pace.frame = true; pace.budget = 5; run(); reveal(); pictures();
 }
-if (import.meta.env.DEV) window.dev = { S, c, ready, charts, pace, quality, pipe, camera, scene, renderer, go: id => go(id), enter, place, tick, draw, get cat() { return cat; }, make, key, sound, W, get fly() { return fly; }, landed: () => landed() }; // for testing only, left out of the build
+if (import.meta.env.DEV) window.dev = { S, c, passage, ready, charts, pace, quality, pipe, camera, scene, renderer, go: id => go(id), enter, place, tick, draw, get cat() { return cat; }, make, key, sound, W, get fly() { return fly; }, landed: () => landed() }; // for testing only, left out of the build

@@ -1,5 +1,8 @@
 // Shared pieces for the American chapters.
 import * as THREE from './three.js';
+import { smooth } from './kit.js';
+import { tex } from './materials.js';
+import { distant } from './vehicles.js';
 export const LIT = ['#ffd58a', '#ffc06a', '#ffe9b8', '#ffcf9a'], DARK = '#000', SNOW = '#e8ecff';
 const BRICK = ['#8a4a3e', '#7a4238', '#6b4a42', '#94584a', '#5f4a4a', '#84604e'], STONE = ['#7a5a48', '#8f7a68', '#6f5444'];
 let _c; const cyl = () => _c || (_c = new THREE.CylinderGeometry(1, 1, 1, 22));
@@ -21,20 +24,47 @@ export function rowhouse(b, w, floors, i, r, o = {}) {
 }
 const wreath = (b, x, y, z) => { for (let k = 0; k < 9; k++) { const a = k * .698, X = x + Math.cos(a) * .22, Y = y + Math.sin(a) * .22, s = .14; b.leaf(0, [[[X - s, Y - s, z], [X - s, Y + s, z]], [[X + s, Y - s, z + .03], [X + s, Y + s, z + .03]]], [0, .3, 1], '#7fae7a'); } b.ball(x, y - .24, z + .05, .06, '#c8202c', { n: 8, mat: 'paint' }); };
 export function pine(b, x, z, h, r, lit) {
-  b.cyl(x, 0, z, h * .025, h * .9, '#4a3a30', { n: 8, rt: .3, mat: 'wood' }); const L = Math.round(h * 2.4); for (let j = 0; j < L; j++) { const u = j / L, y = h * (.14 + u * .82), l = h * (.33 - u * .29), n = 9 - Math.floor(u * 4); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + j * .7 + r() * .2, ca = Math.cos(a), sa = Math.sin(a), w = l * .34, dr = l * .34; b.leaf(2, [[[x - sa * w, y, z + ca * w], [x + sa * w, y, z - ca * w]], [[x + ca * l * .55 - sa * w, y - dr * .42, z + sa * l * .55 + ca * w], [x + ca * l * .55 + sa * w, y - dr * .42, z + sa * l * .55 - ca * w]], [[x + ca * l - sa * w, y - dr, z + sa * l + ca * w], [x + ca * l + sa * w, y - dr, z + sa * l - ca * w]]], [ca * .7, .75, sa * .7], '#e8f0ea'); } }
+  b.cyl(x, 0, z, h * .025, h * .9, '#4a3a30', { n: 8, rt: .3, mat: 'wood' }); const L = Math.round(h * 3.6); for (let j = 0; j < L; j++) { const u = j / L, y = h * (.1 + u * .86), l = h * (.31 - u * .27) * (.86 + r() * .28), n = 9 - Math.floor(u * 5); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + j * 2.4 + r() * .35, ca = Math.cos(a), sa = Math.sin(a), w = l * .4, dr = l * (.3 + r() * .16), q = (r() - .5) * .5, up = w * q, T = (d, y1) => [[x + ca * d - sa * w, y1 - up, z + sa * d + ca * w], [x + ca * d + sa * w, y1 + up, z + sa * d - ca * w]]; b.leaf(2, [T(0, y), T(l * .5, y - dr * .62), T(l, y - dr * .86)], [ca * .75, .7, sa * .75], ['#dfe8e2', '#c2d0c6', '#f2f6f2'][(j + k) % 3]); } }
   if (lit) for (let k = 0; k < 40; k++) { const u = k / 40, a = k * 1.1, q = h * (.31 - u * .27), y = h * (.1 + u * .78); b.ball(x + Math.cos(a) * q, y, z + Math.sin(a) * q, .035, ['#ffd98a', '#ffd98a', '#ff7a7a', '#9ad8ff'][k % 4], { kind: 'glow', n: 6 }); if (k % 5 === 0) b.halo(x + Math.cos(a) * q, y, z + Math.sin(a) * q, 1, '#ffb45a'); } b.solid(x, z, .7, .7, h * .8);
 }
 export function hydrant(b, snow) { b.as('paint', () => { b.cyl(0, .1, 0, .17, .62, '#b02a22', { n: 14 }); b.cyl(0, .1, 0, .23, .08, '#b02a22', { n: 14 }); b.ball(0, .74, 0, .17, '#b02a22', { n: 14 }); b.cyl(0, .88, 0, .05, .1, '#b02a22', { n: 6 }); b.geo(cyl(), 0, .52, 0, .08, .5, .08, '#b02a22', { rz: Math.PI / 2 }); b.geo(cyl(), 0, .5, .15, .1, .2, .1, '#b02a22', { rx: Math.PI / 2 }); }); if (snow) b.ball(0, .88, 0, .15, SNOW, { sy: .4 }); b.solid(0, 0, .42, .42, .95); }
 // a tower with a detailed base; the shaft is drawn by the facade shader, with setbacks
 export function tower(b, w, d, h, style, c, r, o = {}) {
-  const g0 = 4.2; b.box(0, 0, -d / 2, w, g0, d, o.base || '#8f8478', { mat: 'stone' }); b.solid(0, -d / 2, w, d, h); const n = Math.max(2, Math.round(w / 2.8)), gx = w / n; for (let k = 0; k < n; k++) { const x = (k - (n - 1) / 2) * gx; b.win(x, .35, .04, gx * .78, 3.1, k % 4 === 1 && !o.dark ? '#ffd9a4' : LIT[k % 4], { lit: 1.1 }); for (const q of [-.4, .4]) b.box(x + q * gx, .1, .07, gx * .12, 3.7, .2, o.trim || '#a59a8c', { mat: 'stone' }); if (o.names?.[k]) b.sign(o.names[k][0], x, 3.05, .3, gx * .74, .5, { bg: o.names[k][1], color: '#fff', lit: 1.3 }); }
+  const g0 = 4.2; b.box(0, 0, -d / 2, w, g0, d, o.base || '#8f8478', { mat: 'stone' }); b.solid(0, -d / 2, w, d, h); const n = Math.max(2, Math.round(w / 2.8)), gx = w / n; for (let k = 0; k < n; k++) { const x = (k - (n - 1) / 2) * gx; b.win(x, .35, .04, gx * .78, 3.1, k % 4 === 1 && !o.dark ? '#ffd9a4' : LIT[k % 4], { lit: (k + n) % 3 ? 1.3 : 1.1 }); for (const q of [-.4, .4]) b.box(x + q * gx, .1, .07, gx * .12, 3.7, .2, o.trim || '#a59a8c', { mat: 'stone' }); if (o.names?.[k]) b.sign(o.names[k][0], x, 3.05, .3, gx * .74, .5, { bg: o.names[k][1], color: '#fff', lit: 1.3 }); }
   for (const q of [-1, 1]) for (let k = 0; k < 3; k++) b.win(q * (w / 2 + .04), .5, -d / 2 + (k - 1) * d * .3, d * .23, 2.9, LIT[(k + n) % 4], { ry: q * Math.PI / 2, lit: .95 }); b.box(0, g0 - .35, -d / 2 + .06, w + .3, .4, d + .3, o.trim || '#a59a8c', { mat: 'stone', flat: true }); for (let k = 0; k < n; k += 2) b.pool((k - (n - 1) / 2) * gx, 1.8, 2.8, '#7a5226', .17);
-  let y = g0, W = w, D = d; const steps = o.steps || [[1, 1]], sd = r(); steps.forEach(([k, q], i) => { const y1 = g0 + (h - g0) * k, nw = w * q, nd = d * (q + (1 - q) * .3); b.box(0, y, -d / 2, nw, y1 - y, nd, c, { mat: style, flat: true, seed: sd }); b.box(0, y1 - .1, -d / 2, nw + .25, .5, nd + .25, o.trim || '#a59a8c', { flat: true, mat: 'concrete' }); y = y1; W = nw; D = nd; }); if (o.tank) waterTank(b, W * .15, h, -d / 2); return h;
+  let y = g0, W = w, D = d; const steps = o.steps || [[1, 1]], sd = r(); steps.forEach(([k, q], i) => { const y1 = g0 + (h - g0) * k, nw = w * q, nd = d * (q + (1 - q) * .3); b.box(0, y, -d / 2, nw, y1 - y, nd, c, { mat: style, flat: true, seed: sd }); b.box(0, y1 - .1, -d / 2, nw + .25, .5, nd + .25, o.trim || '#a59a8c', { flat: true, mat: 'concrete' }); y = y1; W = nw; D = nd; }); if (o.tank) waterTank(b, W * .15, h, -d / 2); else { const q = sd * 97; rooftop(b, 0, h, -d / 2, W, D, i => { const a = Math.sin(q + i * 78.233) * 43758.5453; return a - Math.floor(a); }, 1, o.trim || '#a59a8c'); } return h;
+}
+// ── tall buildings ──
+// What stands on a roof: a parapet, the lift house, chillers and ducts, now and then a mast. S: 1 at full size, less for a skyline in miniature
+function rooftop(b, x, y, z, w, d, v, S, trim) {
+  b.box(x, y - .3 * S, z, w + .3 * S, 1.3 * S, d + .3 * S, trim, { mat: 'concrete', flat: true, sides: false }); if (w < 3 * S) return; const m = { mat: 'metal', flat: true, sides: false }, near = S === 1; // across the river only the lift house can be made out
+  b.box(x + (v(20) - .5) * w * .3, y + S, z + (v(21) - .5) * d * .3, w * (.34 + .2 * v(22)), (2.4 + 2 * v(23)) * S, d * (.3 + .2 * v(24)), '#6a6d72', m); if (near && v(25) < .6) b.box(x - w * .3, y + S, z + d * (v(26) - .5) * .6, w * .16, 1.5 * S, d * .22, '#8a8d92', m); if (near && v(27) < .5) b.box(x + w * .3, y + S, z - d * (v(28) - .5) * .6, w * .2, 1.1 * S, d * .16, '#9a9da2', m);
+}
+// One tower standing on z = 0 and going back from there. m: its facade, q: a number from 0 to 1 that decides everything else
+export function skyscraper(b, w, h, d, m, c, q, { trim = '#8d877d' } = {}) {
+  const S = m.startsWith('far') ? .42 : 1, v = i => { const a = Math.sin(q * 917.3 + i * 78.233) * 43758.5453; return a - Math.floor(a); }, seed = v(0), z = -d / 2, wall = (x, y, zz, W, H, D, top = false) => b.box(x, y, zz, W, H, D, c, { mat: m, flat: true, seed, sides: !top }), steel = v(9) < .5 ? '#a9adb3' : '#3a3d43';
+  if (/urtain/.test(m)) {
+    const k = v(1), H = h * (.9 + .1 * v(2)); let W = w, D = d;
+    if (k < .24) { wall(0, 0, z, w, h * .16, d); b.box(0, h * .16 - .2 * S, z, w + .2 * S, .6 * S, d + .2 * S, steel, { mat: 'metal', flat: true }); W = w * .8; D = d * .8; wall(0, h * .16, z, W, H - h * .16, D); } // on a broad base
+    else if (k < .5) { wall(0, 0, z, w * .84, H, d, true); wall(0, 0, z, w, H * (.9 + .1 * v(3)), d * .84, true); } // notched corners
+    else if (k < .72) { let y = 0; for (const [e, f] of [[.52, 1], [.8, .88], [1, .76]]) { W = w * f; D = d * f; wall(0, y, z, W, H * e - y, D); if (e < 1) b.box(0, H * e - .1 * S, z, W + .2 * S, .5 * S, D + .2 * S, steel, { mat: 'metal', flat: true }); y = H * e; } } // slimmer towards the top
+    else { wall(0, 0, z, w, H, d); if (v(4) < .6) { const t = (2 + 3 * v(5)) * S; for (const x of [-1, 1]) for (const e of [-1, 1]) b.box(x * w / 2, 0, z + e * d / 2, .5 * S, H + t, .5 * S, steel, { mat: 'metal', flat: true }); if (v(6) < .6) for (const e of [-1, 1]) b.box(0, H + t - .5 * S, z + e * d / 2, w, .5 * S, .4 * S, steel, { mat: 'metal', flat: true }); } } // a plain shaft, some in a steel frame that rises past the roof
+    rooftop(b, 0, H, z, W * (k >= .24 && k < .5 ? .84 : 1), D * (k >= .24 && k < .5 ? .84 : 1), v, S, steel); if (h > 40 * S && v(7) < .4) { b.bar([W * .1, H, z], [W * .1, H + (8 + 9 * v(8)) * S, z], .16 * S, '#c9ced6', { mat: 'metal', n: 5 }); b.halo(W * .1, H + (8.5 + 9 * v(8)) * S, z, 4 * S, '#ff5a4a'); } return;
+  }
+  if (h < 26 * S || /ibbon/.test(m)) { wall(0, 0, z, w, h, d); rooftop(b, 0, h, z, w, d, v, S, trim); return; }
+  let y = 0; const e1 = .42 + .2 * v(1), e2 = .74 + .12 * v(2); for (const [e, f, g] of [[e1, 1, 1], [e2, .72 + .1 * v(3), .8], [1, .46 + .12 * v(4), .56]]) { wall(0, y, z, w * f, h * e - y, d * g); b.box(0, h * e - .35 * S, z, w * f + .5 * S, .7 * S, d * g + .5 * S, trim, { mat: 'concrete', flat: true }); y = h * e; if (e === 1) { if (v(5) < .3) { b.box(0, h, z, w * f * .6, 2.6 * S, d * g * .6, c, { mat: 'stone', flat: true }); b.geo(cyl(), 0, h + 4.4 * S, z, w * f * .3, 3 * S, d * g * .3, '#46605a', { mat: 'metal', rx: 0, flat: true }); } else rooftop(b, 0, h, z, w * f, d * g, v, S, trim); } } // brick and stone, stepped back as the city once required
+}
+// The farthest blocks are pictures of towers on upright cards (see tools/make_skyline.mjs): two triangles instead of sixty buildings.
+// cards: [x, z, turn, row, from, to] with row 0 for the tall ones, 1 for the low ones, and from–to the part of the picture. Several rows at
+// different distances slide past each other as the camera moves, which keeps them from looking flat. light: how bright the evening is
+export function skyline(cards, { y = -2, scale = 1, light = '#ffffff' } = {}) {
+  const P = [], N = [], T = [], I = []; for (const [x, z, a, row, from = 0, to = 1, k = scale] of cards) { const w = Math.abs(to - from) * 480 * k / 2, h = (row ? 30 : 60) * k, c = Math.cos(a), s = Math.sin(a), i = P.length / 3; for (const [q, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x + q * w * c, y + v * h, z - q * w * s); N.push(s, 0, c); T.push(q < 0 ? from : to, row ? v / 3 : (1 + 2 * v) / 3 + (v ? -.002 : .002)); } I.push(i, i + 1, i + 2, i, i + 2, i + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex.skyline, color: light, alphaTest: .45, side: THREE.DoubleSide }));
 }
 // Lower Manhattan and Midtown as they appear from across the Hudson. Local +z faces the viewer.
-export function manhattan(far, r) {
-  const T = (x, z, w, h, m, c, d = w) => { far.box(x, -2, z, w, h + 2, d, c, { flat: true, mat: m }); }, C = ['#8f8478', '#7a7470', '#a09080', '#6f7480', '#85807c'], M = ['farPunched', 'farPiers', 'farCurtain', 'farPunched', 'farRibbon'];
-  far.box(0, -2.4, -40, 420, 2, 90, '#4a4a50', { mat: 'concrete' }); for (let row = 0; row < 4; row++) for (let k = 0; k < 62; k++) { const x = -190 + k * 6.2 + r() * 2.5, z = -row * 14 - r() * 6, down = 26 * Math.exp(-(((x + 62) / 34) ** 2)), mid = 34 * Math.exp(-(((x - 72) / 46) ** 2)), i = Math.floor(r() * 5); T(x, z, 4.2 + r() * 2.6, 7 + r() * 9 + (down + mid) * (.35 + r() * .62), M[i], C[Math.floor(r() * 5)]); }
+export function manhattan(far, r, rows) { // rows: how many are real buildings, when pictures stand behind them
+  const T = (x, z, w, h, m, c, d = w) => { far.box(x, -2, z, w, h + 2, d, c, { flat: true, mat: m }); }, C = ['#8f8478', '#7a7470', '#a09080', '#6f7480', '#85807c'], M = ['farPunched', 'farPiers', 'farCurtain', 'farCurtain', 'farRibbon'], G = (x, z, w, h, d = w) => far.at(x, -2, z + d / 2, 0, () => skyscraper(far, w, h + 2, d, 'farCurtain', '#7f8f9c', Math.abs(x * .137 + h * .071) % 1));
+  far.box(0, -2.4, -40, 420, 2, 90, '#4a4a50', { mat: 'concrete' }); for (let row = 0; row < (rows || 4); row++) for (let k = 0; k < 62; k++) { const x = -190 + k * 6.2 + r() * 2.5, z = -row * 14 - r() * 6, down = 26 * Math.exp(-(((x + 62) / 34) ** 2)), mid = 34 * Math.exp(-(((x - 72) / 46) ** 2)), i = Math.floor(r() * 5); { const w = 4.2 + r() * 2.6, h = 7 + r() * 9 + (down + mid) * (.35 + r() * .62), m = M[i], c = C[Math.floor(r() * 5)]; far.at(x, -2, z + w / 2, 0, () => skyscraper(far, w, h + 2, w, m, c, (k * 7 + row * 131) % 97 / 97)); } }
   // One World Trade Center: a square base twisting to a square top turned 45 degrees
   { const x = -66, z = 3, H = 74, a = 5.6, P = [], I = [], bt = [[-a, a], [a, a], [a, -a], [-a, -a]], tp = [[0, a], [a, 0], [0, -a], [-a, 0]]; const push = (...v) => { for (const p of v) P.push(...p); }; for (let k = 0; k < 4; k++) { const A = [bt[k][0], 0, bt[k][1]], B = [bt[(k + 1) % 4][0], 0, bt[(k + 1) % 4][1]], Tm = [tp[k][0], H, tp[k][1]], Tn = [tp[(k + 1) % 4][0], H, tp[(k + 1) % 4][1]]; push(A, B, Tm); push(B, Tn, Tm); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); far.geo(g, x, 4, z, 1, 1, 1, '#6f8296', { mat: 'farCurtain', flat: true, seed: .4 }); far.box(x, -2, z, a * 2, 6, a * 2, '#9aa6b4', { mat: 'smooth' }); far.cyl(x, H + 4, z, 2.2, .8, '#c9d2dc', { mat: 'chrome' }); far.bar([x, H + 4, z], [x, H + 23, z], .3, '#dfe6ee', { mat: 'chrome' }); far.halo(x, H + 23, z, 5, '#ff5a4a'); far.halo(x, H + 5, z + 4, 8, '#9ac0ff'); }
   // Empire State Building
@@ -42,13 +72,13 @@ export function manhattan(far, r) {
   // Chrysler Building
   { const x = 84, z = -4, c = '#b0aca8'; T(x, z, 8, 20, 'farPiers', c); T(x, z, 5.6, 44, 'farPiers', c); for (let k = 0; k < 6; k++) far.cyl(x, 44 + k * 2.2, z, 2.9 - k * .46, 2.6, k % 2 ? '#fff0c8' : '#c8d0dc', { kind: k % 2 ? 'glow' : 'matte', mat: 'chrome', n: 8, rt: .82 }); far.cyl(x, 56, z, .5, 9, '#dfe6ee', { mat: 'chrome', rt: .05 }); }
   // Hudson Yards and the pencil towers
-  T(38, 8, 7, 50, 'farCurtain', '#7c8896'); T(30, 6, 6, 40, 'farCurtain', '#8a94a0'); T(104, -2, 3.2, 66, 'farCurtain', '#9aa2aa'); T(114, -6, 2.6, 60, 'farPunched', '#c8c4bc'); T(-50, 1, 6, 48, 'farCurtain', '#7a8796'); T(-80, 2, 6.4, 42, 'farPiers', '#a89c8c'); far.cyl(-80, 42, 2, 3.4, 5, '#5f8a7c', { n: 4, rt: .02, ry: .785, mat: 'metal' });
+  G(38, 8, 7, 50); G(30, 6, 6, 40); T(104, -2, 3.2, 66, 'farCurtain', '#9aa2aa'); T(114, -6, 2.6, 60, 'farPunched', '#c8c4bc'); G(-50, 1, 6, 48); T(-80, 2, 6.4, 42, 'farPiers', '#a89c8c'); far.cyl(-80, 42, 2, 3.4, 5, '#5f8a7c', { n: 4, rt: .02, ry: .785, mat: 'metal' });
   for (let k = -186; k < 186; k += 8) far.halo(k, 1, 9, 4.6, ['#ffd58a', '#ffe9b8', '#a9c8ff'][Math.abs(k) % 3]);
 }
 // Exchange Place seen from Manhattan
-export function jerseyCity(far, r) {
+export function jerseyCity(far, r, rows = 3) {
   const T = (x, z, w, h, m, c, d = w) => far.box(x, -2, z, w, h + 2, d, c, { flat: true, mat: m }); far.box(0, -2.4, -40, 420, 2, 90, '#4a4a50', { mat: 'concrete' });
-  for (let row = 0; row < 3; row++) for (let k = 0; k < 44; k++) { const x = -180 + k * 8.4 + r() * 3, z = -8 - row * 17 - r() * 6; T(x, z, 6 + r() * 3, 4 + r() * 6, 'farPunched', ['#8a5a4a', '#7a6a60', '#94705c'][Math.floor(r() * 3)]); } for (const [x, w, h] of [[-46, 9, 30], [-30, 7, 36], [-14, 8, 27], [22, 8, 32], [36, 7, 40], [52, 9, 26], [66, 7, 34], [92, 8, 30], [104, 8, 25], [-70, 8, 22]]) T(x, -4 - r() * 8, w, h, r() < .75 ? 'farCurtain' : 'farRibbon', ['#7f93a4', '#8a9aa6', '#6f8496'][Math.floor(r() * 3)]);
+  for (let row = 0; row < rows; row++) for (let k = 0; k < 44; k++) { const x = -180 + k * 8.4 + r() * 3, z = -8 - row * 17 - r() * 6; T(x, z, 6 + r() * 3, 4 + r() * 6, 'farPunched', ['#8a5a4a', '#7a6a60', '#94705c'][Math.floor(r() * 3)]); } for (const [x, w, h] of [[-46, 9, 30], [-30, 7, 36], [-14, 8, 27], [22, 8, 32], [36, 7, 40], [52, 9, 26], [66, 7, 34], [92, 8, 30], [104, 8, 25], [-70, 8, 22]]) { const z = -4 - r() * 8, m = r() < .75 ? 'farCurtain' : 'farRibbon', c = ['#7f93a4', '#8a9aa6', '#6f8496'][Math.floor(r() * 3)]; far.at(x, -2, z + w / 2, 0, () => skyscraper(far, w, h + 2, w, m, c, Math.abs(x * .173 + h * .031) % 1)); }
   goldman(far, 4, 0); far.box(-9, -1, 8, 1, 6, .5, '#5a5a60', { mat: 'metal' }); clockFace(far, -9, 7.4, 8.4, 3.6); for (let k = -170; k < 170; k += 8) far.halo(k, 1, 9, 4.4, ['#ffd58a', '#ffe9b8', '#c9dcff'][Math.abs(k) % 3]);
 }
 export function goldman(b, x, z, k = 1, far = true) { const m = far ? 'farCurtain' : 'curtain', c = '#8ba4b4'; b.box(x, -2, z, 12 * k, 40 * k, 9 * k, c, { mat: m, flat: true, seed: .2 }); b.box(x, 38 * k, z, 9.4 * k, 12 * k, 8 * k, c, { mat: m, flat: true, seed: .2 }); b.cyl(x, 50 * k, z, 4.4 * k, 4 * k, c, { mat: m, n: 24, rt: .8, seed: .2, rz2: 3.6 * k }); b.halo(x, 55 * k, z + 2, 6, '#bfe0ff'); }
@@ -61,16 +91,64 @@ export function liberty(far) {
     far.cyl(0, 11.6, 0, 2.3, 8.6, g, { rt: .58, n: 12, top: '#8fd0ba' }); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; far.bar([Math.cos(a) * 2.25, 11.7, Math.sin(a) * 2.25], [Math.cos(a) * 1.25, 20, Math.sin(a) * 1.25], .2, gd); } far.ball(0, 20.2, 0, 1.45, g, { sy: .8 }); far.bar([-.9, 20.6, 0], [1.1, 14.5, 1.6], .5, gd); far.ball(0, 22, 0, .82, '#8fd0ba', { sy: 1.2 }); far.cyl(0, 22.5, 0, .85, .3, g); for (let k = 0; k < 7; k++) { const a = -.2 + k / 6 * 3.54; far.bar([Math.cos(a) * .7, 22.7, 0], [Math.cos(a) * 1.9, 22.7 + Math.sin(a) * 1.5 + .2, -.3], .09, '#a9e0cc'); }
     far.bar([-1.1, 20.6, 0], [-1.9, 23.4, .3], .42, g); far.bar([-1.9, 23.4, .3], [-2, 26, .3], .34, g); far.cyl(-2, 26, .3, .32, .8, '#8fd0ba', { rt: 1.8 }); far.ball(-2, 27.3, .3, .6, '#ffd257', { kind: 'glow', sy: 1.5 }); far.halo(-2, 27.4, .5, 9, '#ffb45a'); far.box(1.5, 17.4, 1.3, 1.1, 2.1, .35, '#8fd0ba', { rz: -.25 }); far.halo(0, 15, 6, 22, '#2f6a6a'); for (let k = 0; k < 10; k++) far.halo(Math.cos(k * .628) * 11, 2, Math.sin(k * .628) * 11, 3, '#ffb866');
 }
-// A suspension bridge along x: steel towers like the George Washington Bridge, or stone arches like the Brooklyn Bridge
-export function suspension(b, { span = 150, tower = 44, color = '#8f98a4', stone = false }) {
-  const h = tower * .32, half = span * .31, sag = x => { const u = Math.abs(x) / half; return u < 1 ? h + 1.5 + (tower - h - 3) * u * u : tower - 1.5 - (tower - h - 1.5) * Math.min(1, (u - 1) / (span / 2 / half - 1)); };
-  b.box(0, h - 1, 0, span, 1.4, 6, stone ? '#6f6258' : color, { mat: 'concrete', flat: true }); for (const z of [-2.8, 2.8]) b.box(0, h + .4, z, span, .7, .15, '#5c626c', { mat: 'metal', flat: true });
+// The road of a bridge along x: a level span with a slight arch, then a ramp on piers at each end that comes down to a street on land.
+// h: height of the road over the span. ground: height of the streets. left, right: { len of the ramp, y it comes down to, street beyond it }
+export function deck(b, { span, h, ground = 1.96, W = 7, color = '#8a8f98', left = {}, right = {}, step = 6, pier = '#9a948a', lamps = 24 }) {
+  const half = span / 2, rise = span * .008, ends = [-1, 1].map((q, i) => ({ q, len: 100, y: ground, street: 30, ...[left, right][i] })), H = x => { const e = ends[x < 0 ? 0 : 1], u = (Math.abs(x) - half) / e.len; return u <= 0 ? h + rise * (1 - (x / half) ** 2) : e.y + (h - e.y) * (1 - smooth(0, 1, u)); };
+  const from = -half - ends[0].len, to = half + ends[1].len, n = Math.ceil((to - from) / step), L = (to - from) / n;
+  for (let k = 0; k < n; k++) {
+    const x0 = from + k * L, x1 = x0 + L, x = (x0 + x1) / 2, a = H(x0), c = H(x1), y = (a + c) / 2, rz = Math.atan2(c - a, L), l = Math.hypot(L, c - a) + .12, o = { rz, flat: true }; // the slab, the road on it, a line down the middle and the railings
+    b.box(x, y - 1.15, 0, l, 1.1, W, color, { ...o, mat: 'concrete' }); b.box(x, y - .06, 0, l, .07, W - .9, '#37383d', { ...o, mat: 'asphalt' }); b.box(x, y + .01, 0, l * .5, .025, .16, '#e8c860', { ...o, mat: 'smooth' });
+    for (const z of [-W / 2 + .1, W / 2 - .1]) { b.box(x, y - .05, z, l, .32, .24, '#b3aea4', { ...o, mat: 'concrete' }); b.box(x, y + .75, z, l, .1, .1, '#5c626c', { ...o, mat: 'metal' }); b.box(x0, a + .2, z, .1, .6, .1, '#5c626c', { flat: true, mat: 'metal' }); }
+  }
+  for (const { q, len, y: g, street } of ends) {
+    for (let u = 0; u < len; u += 14) { const x = q * (half + u + 5), t = H(x) - 1.1; if (u + 5 > len || t - g < 2) continue; for (const z of [-W * .3, W * .3]) b.box(x, -1, z, 1.3, t + .1, 1.1, pier, { mat: 'concrete' }); b.box(x, t - .9, 0, 1.5, 1, W * .92, pier, { mat: 'concrete' }); }
+    for (let u = 0; u < len; u += 3) { const x = q * (half + u + 1.5), t = H(x) - 1; if (t - g < 2.4 && t > g - 1) b.box(x, g - 2.2, 0, 3.05, t - g + 2.2, W - .1, '#a39a8c', { mat: 'stone', flat: true }); } // the last stretch rests on a solid wall
+    if (street) { const x = q * (half + len + street / 2); b.box(x, g - .1, 0, street, .15, W, '#37383d', { mat: 'asphalt', flat: true }); for (let u = 3; u < street; u += 7) b.box(q * (half + len + u), g + .05, 0, 3, .02, .16, '#e8c860', { flat: true, mat: 'smooth' }); }
+  }
+  if (lamps) for (let x = from + 6; x < to; x += lamps) { const y = H(x), z = (Math.round(x / lamps) % 2 ? 1 : -1) * (W / 2 - .1); b.bar([x, y, z], [x, y + 4.6, z], .07, '#5c626c', { mat: 'metal', n: 5 }); b.bar([x, y + 4.6, z], [x, y + 4.8, z * .55], .05, '#5c626c', { mat: 'metal', n: 4 }); b.box(x, y + 4.72, z * .55, .5, .08, .26, '#ffe2b0', { kind: 'glow' }); b.halo(x, y + 4.7, z * .55, 3.2, '#ffc27a'); }
+  return { at: b.m.clone(), H, W, from: from - ends[0].street, to: to + ends[1].street };
+}
+// A suspension bridge: steel towers like the George Washington Bridge, or stone arches like the Brooklyn Bridge. The cables end in
+// anchor blocks on the shore, where the ramps begin
+export function suspension(b, { span = 150, tower = 44, color = '#8f98a4', stone = false, ...o }) {
+  const W = o.W || (stone ? 7.4 : 7.6), h = o.h || tower * .3, way = deck(b, { span, h, W, color: stone ? '#7a6c60' : color, pier: stone ? '#a08c76' : '#9a948a', ...o }), half = span * .31, sag = x => { const u = Math.abs(x) / half; return u < 1 ? h + 2.6 + (tower - h - 4) * u * u : tower - 1.4 - (tower - h - .6) * Math.min(1, (u - 1) / (span / 2 / half - 1)); };
   for (const x of [-half, half]) {
-    if (stone) { for (const z of [-3.4, 3.4]) b.archwall(x, 0, z, 6.8, tower, 3.4, 3.2, tower * .82, '#a08c76', { ry: Math.PI / 2, mat: 'stone' }); b.box(x, 0, 0, 4.4, h - 1, 15, '#a08c76', { mat: 'stone' }); b.box(x, tower, 0, 4.4, 1.2, 15, '#b8a48c', { mat: 'stone' }); }
-    else { for (const z of [-3.6, 3.6]) { for (const q of [-1.3, 1.3]) b.bar([x + q, 0, z], [x + q * .7, tower, z * .86], .5, color, { mat: 'metal', n: 6 }); for (let k = 0; k < 9; k++) { const y = k * tower / 9; b.bar([x - 1.2, y, z], [x + 1.2, y + tower / 9, z], .16, color, { mat: 'metal', n: 4 }); b.bar([x + 1.2, y, z], [x - 1.2, y + tower / 9, z], .16, color, { mat: 'metal', n: 4 }); } } for (const y of [h + 3, tower * .66, tower - 1.4]) b.box(x, y, 0, 2.6, 1.4, 7.4, color, { mat: 'metal', flat: true }); }
+    if (stone) { for (const z of [-3.6, 3.6]) b.archwall(x, h - 1, z, 7.2, tower - h + 1, 3.6, 3.4, (tower - h) * .68, '#a08c76', { ry: Math.PI / 2, mat: 'stone' }); b.box(x, 0, 0, 5, h - 1, 15.4, '#9a866f', { mat: 'stone' }); b.box(x, 0, 0, 7, 3, 18, '#8d7a65', { mat: 'stone' }); b.box(x, tower, 0, 4.8, 1.2, 15.4, '#b8a48c', { mat: 'stone' }); }
+    else { b.box(x, 0, 0, 8, 2.8, 13.5, '#9a948a', { mat: 'concrete' }); for (const z of [-4.6, 4.6]) { for (const q of [-1.3, 1.3]) b.bar([x + q, 2, z], [x + q * .7, tower, z * .9], .5, color, { mat: 'metal', n: 6 }); for (let k = 0; k < 9; k++) { const y = 2 + k * (tower - 2) / 9, t = (tower - 2) / 9; b.bar([x - 1.2, y, z], [x + 1.2, y + t, z], .16, color, { mat: 'metal', n: 4 }); b.bar([x + 1.2, y, z], [x - 1.2, y + t, z], .16, color, { mat: 'metal', n: 4 }); } } for (const y of [h - 2.6, h + 6, tower * .72, tower - 1.4]) b.box(x, y, 0, 2.6, 1.4, 9.2, color, { mat: 'metal', flat: true }); }
     b.halo(x, tower + 1.5, 0, 6, '#ff5a4a');
   }
-  const N = 48; for (const z of [-2.9, 2.9]) for (let k = 0; k < N; k++) { const x0 = -span / 2 + k * span / N, x1 = x0 + span / N; b.bar([x0, sag(x0), z], [x1, sag(x1), z], .16, stone ? '#8d8478' : color, { mat: 'smooth', n: 5 }); b.bar([x1, h, z], [x1, sag(x1), z], .045, '#aab0ba', { mat: 'smooth', n: 3 }); if (z > 0) b.halo(x1, sag(x1) + .3, z, 2.2, '#ffe2b0'); }
-  for (let x = -span / 2; x < span / 2; x += 7) b.halo(x, h + 2, 0, 3, '#ffc27a');
+  for (const x of [-span / 2, span / 2]) for (const z of [-W / 2 - 1.2, W / 2 + 1.2]) { b.box(x, -1, z, 9, h + 2.4, 2.4, stone ? '#a08c76' : '#8f897f', { mat: 'stone' }); b.box(x, h + 1.4, z, 9.4, .4, 2.8, '#b8b0a2', { mat: 'stone', flat: true }); }
+  const N = 48, Z = W / 2 + .15; for (const z of [-Z, Z]) for (let k = 0; k < N; k++) { const x0 = -span / 2 + k * span / N, x1 = x0 + span / N; b.bar([x0, sag(x0), z], [x1, sag(x1), z], .17, stone ? '#8d8478' : color, { mat: 'smooth', n: 5 }); if (k < N - 1) b.bar([x1, way.H(x1), z], [x1, sag(x1), z], .045, '#aab0ba', { mat: 'smooth', n: 3 }); if (z > 0 && k % 2) b.halo(x1, sag(x1) + .3, z, 2.2, '#ffe2b0'); }
+  return way;
+}
+// Cars that keep crossing a bridge, from street to street. drive: 1 on the right, -1 on the left
+export class Crossing {
+  constructor(way, { n = 26, speed = 11, drive = 1, colors = ['#c9ccd2', '#23262c', '#8f9298', '#6a1f24', '#2f4a6a', '#e8e6da'] } = {}) {
+    Object.assign(this, { way, n, speed, drive, t: 0 }); this.group = new THREE.Group(); this.group.applyMatrix4(way.at);
+    const [body, light] = distant();
+    this.cars = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .15, side: THREE.DoubleSide }), n); this.lights = new THREE.InstancedMesh(light, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(3) }), n); this.lights.instanceMatrix = this.cars.instanceMatrix;
+    const c = new THREE.Color(); this.u = []; let q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { this.cars.setColorAt(i, c.set(colors[Math.floor(r() * colors.length)])); this.u.push((Math.floor(i / 2) + .15 + r() * .6) / Math.ceil(n / 2)); }
+    for (const m of [this.cars, this.lights]) { m.frustumCulled = false; this.group.add(m); } this.update(0);
+  }
+  update(dt) {
+    const { from, to, H, W } = this.way, L = to - from; this.t += dt; const m = this.cars.instanceMatrix.array;
+    for (let i = 0; i < this.n; i++) { const q = i % 2 ? 1 : -1, u = (this.u[i] * L + this.t * this.speed * (q > 0 ? 1 : .92)) % L, x = q > 0 ? from + u : to - u, y = H(x), a = Math.atan2(H(x + 1) - H(x - 1), 2) * q, k = Math.max(.001, Math.min(1, u / 6, (L - u) / 6)), c = Math.cos(a) * k, s = Math.sin(a) * k, o = i * 16;
+      m[o] = c * q; m[o + 1] = s; m[o + 2] = 0; m[o + 4] = -s * q; m[o + 5] = c; m[o + 6] = 0; m[o + 8] = 0; m[o + 9] = 0; m[o + 10] = k * q; m[o + 12] = x; m[o + 13] = y + .06; m[o + 14] = q * this.drive * W * .22; m[o + 15] = 1; }
+    this.cars.instanceMatrix.needsUpdate = true;
+  }
+}
+// What a side street leads to: a row of houses across its far end, where it meets another street
+export function closing(b, P, r, list, { d, h = 16, colors, mats = ['farPunched'] }) { for (const [s, q = 1] of list) P.put(b, s, q * d, () => { for (let k = -1; k < 2; k++) { const w = 12 + r() * 3; b.box(k * 14.6 + (r() - .5), -.4, -7, w, h * (.75 + r() * .6), 12, colors[Math.floor(r() * colors.length)], { mat: mats[Math.floor(r() * mats.length)], flat: true }); } b.halo(-6, 3.6, 2, 3.6, '#ffd58a'); }); }
+// A piece of land with a sea wall, streets and blocks of houses. size(x, z): how tall the houses are there, 0 leaves the block open. rim: sides on the water
+export function quarter(b, r, { x0, x1, z0, z1, top = -.04, cell = [26, 21], street = 7, size, colors = ['#8a5a4a', '#8f8478', '#7a6a60', '#a09080', '#7a7470'], mats = ['farPunched', 'farPunched', 'farPiers', 'farRibbon'], ground = '#3f4044', walk = '#77777a', rim = '', lit = '#ffd58a', land = true }) {
+  const X = (x0 + x1) / 2, Z = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0; if (land) b.box(X, top - 2.4, Z, w, 2.4, d, ground, { mat: 'asphalt', flat: true });
+  for (const [k, x, z, a, c] of [['w', x0, Z, 1, d], ['e', x1, Z, 1, d], ['n', X, z0, w, 1], ['s', X, z1, w, 1]]) if (rim.includes(k)) b.box(x, top - 2.5, z, a, 3.1, c, '#8b867c', { mat: 'stone', flat: true });
+  const nx = Math.max(1, Math.round(w / cell[0])), nz = Math.max(1, Math.round(d / cell[1])), cx = w / nx, cz = d / nz, W = cx - street, D = cz - street;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = x0 + (i + .5) * cx, z = z0 + (j + .5) * cz, h = size(x, z); if (!h) continue; b.box(x, top - .02, z, W, .2, D, walk, { mat: 'concrete', flat: true });
+    for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (r() < .06) continue; const k = h * (.6 + r() * .8), a = W / 2 - .5 - r() * .6, c = D / 2 - .5 - r() * .5; b.box(x + p * W / 4, top, z + q * D / 4, a, k, c, colors[Math.floor(r() * colors.length)], { mat: mats[Math.floor(r() * mats.length)], flat: true }); }
+    if ((i + j) % 2) b.halo(x - W / 2 - 1, top + 3.4, z - D / 2 - 1, 3.6, lit);
+  }
 }
 export function ferry(b) { b.as('paint', () => { b.box(0, 0, 0, 4.6, 1.5, 15, '#e8a22a'); b.box(0, 1.5, 0, 4.2, 1.6, 12.4, '#f1ece2'); b.box(0, 3.1, 0, 4.5, .2, 13, '#e8a22a'); b.box(0, 3.3, 1.5, 2.6, 1.3, 4.6, '#f1ece2'); }); for (const x of [2.12, -2.12]) for (let k = 0; k < 9; k++) b.win(x, 1.85, -5.4 + k * 1.35, 1, .8, '#ffe2b0', { ry: Math.sign(x) * 1.571 }); b.halo(0, 3, 0, 8, '#ffb45a'); }

@@ -15,14 +15,14 @@ export function roadMaterial(o) {
   m.onBeforeCompile = s => {
     base.onBeforeCompile(s); Object.assign(s.uniforms, u); if (X) s.vertexShader = 'uniform mat4 rMat;varying vec4 vMir;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMir=rMat*vec4(position.x,-position.z,0.,1.);');
     s.fragmentShader = `uniform vec4 rLine[${NL}],rLineS[${NL}],rCross[${NX}],rMouth[${NM}],rStop[${NX}],rPaint[3];uniform vec3 rLineC[${NL}],rPaintC[3];uniform float rLane[${NT}],rSnow,rWear;uniform vec2 rSlab,rBar;${X ? 'uniform sampler2D rMir;uniform float rOn;varying vec4 vMir;' : ''}\nfloat band(float x,float h,float w){return smoothstep(h+w,h-w,abs(x));}\n` + s.fragmentShader.replace('/*ROAD*/', `
-      if(vUp>.5){float D=vA.x,S=vA.y;vec2 fw=fwidth(vA)*.7+.002;float n1=texture(tD,vec3(vA*.021,1.)).r,n2=texture(tD,vec3(vA*.13+.3,0.)).r,n3=texture(tD,vec3(vA*vec2(.7,.55),1.)).r;
+      if(vUp>.5){float D=vA.x,S=vA.y;vec2 fw=fwidth(vA)*.7+.002;float n1=texture(tD,vec3(vA*.021,14.)).r,n2=texture(tD,vec3(vA*.13+.3,14.)).b,n3=texture(tD,vec3(vA*vec2(.7,.55),14.)).r;
       if(k==4){
         float track=0.,oil=0.;for(int i=0;i<${NT};i++){float x=D-rLane[i];track+=exp(-pow((abs(x)-.78)/.3,2.));oil+=exp(-pow(x/.24,2.));}
         diffuseColor.rgb*=mix(.74,1.24,n1)*(1.-.13*track)*(1.-.2*oil*smoothstep(.42,.6,n2));gRough-=.07*track;dry+=.05*track;
         // trench cuts and patches: a darker rectangle with a sealed edge
         vec2 cell=vec2(3.1,8.5),c=floor(vA/cell),f=(fract(vA/cell)-.5)*cell;float h=h2(c+3.7);if(h<.24){vec2 hs=vec2(.45+1.*h2(c+9.),.7+2.8*h2(c+21.)),q=abs(f-(vec2(h2(c+31.),h2(c+43.))-.5)*(cell-2.*hs)*.8)-hs;float e=max(q.x,q.y),in_=smoothstep(fw.x,-fw.x,e);diffuseColor.rgb*=mix(1.,mix(.68,1.14,step(.12,h)),in_);float seam=band(e,.022,fw.x)*(.6+.4*n3);diffuseColor.rgb*=1.-.6*seam;gRough=mix(gRough,.42,seam);gNS*=1.-.4*in_;}
         // cracks sealed with tar, and joints between lanes
-        float wob=(texture(tD,vec3(S*.043,D*.031,3.)).r-.5)*1.7,cr=band(fract((D+wob)/3.4)*3.4-1.7,.012+.012*n3,fw.x)*step(.46,texture(tD,vec3(S*.011,floor((D+wob)/3.4)*.37,1.)).r);float wc=(texture(tD,vec3(D*.05,S*.03,3.)).r-.5)*2.2,cc=band(fract((S+wc)/17.)*17.-8.5,.011+.014*n3,fw.y);float tar=max(cr,cc)*(1.-smoothstep(28.,60.,vViewPosition.z));diffuseColor.rgb*=1.-.55*tar;gRough=mix(gRough,.38,tar);
+        float wob=(texture(tD,vec3(S*.043,D*.031,14.)).r-.5)*1.7,cr=band(fract((D+wob)/3.4)*3.4-1.7,.012+.012*n3,fw.x)*step(.46,texture(tD,vec3(S*.011,floor((D+wob)/3.4)*.37,14.)).r);float wc=(texture(tD,vec3(D*.05,S*.03,14.)).r-.5)*2.2,cc=band(fract((S+wc)/17.)*17.-8.5,.011+.014*n3,fw.y);float tar=max(cr,cc)*(1.-smoothstep(28.,60.,vViewPosition.z));diffuseColor.rgb*=1.-.55*tar;gRough=mix(gRough,.62,tar);
         // paint
         vec3 pc=vec3(0.);float pa=0.;
         for(int i=0;i<3;i++){vec4 q=rPaint[i];float a=smoothstep(q.x-fw.x,q.x+fw.x,D)*smoothstep(q.y+fw.x,q.y-fw.x,D)*step(q.z,S)*step(S,q.w);pc=mix(pc,rPaintC[i],a);pa=max(pa,a*.82);}
@@ -32,11 +32,11 @@ export function roadMaterial(o) {
         for(int i=0;i<${NM};i++){vec4 q=rMouth[i];if(S>q.x-.2&&S<q.y+.2){float y=smoothstep(q.z-fw.x,q.z+fw.x,D)*smoothstep(q.w+fw.x,q.w-fw.x,D),bar=band(mod(S-q.x,rBar.y)-rBar.x*.5-.12,rBar.x*.5,fw.y)*y;pa*=1.-step(min(q.z,q.w)-.6,D)*step(D,max(q.z,q.w)+.6)*0.;pc=mix(pc,vec3(.8),bar);pa=max(pa,bar);}}
         float worn=smoothstep(rWear*.62,rWear*.62+.3,n3*.62+n2*.5-.10*track);pa*=mix(worn,.55,smoothstep(16.,50.,vViewPosition.z)*.6)*(1.-.75*tar);diffuseColor.rgb=mix(diffuseColor.rgb,pc*(.72+.5*(d.r-.3)),pa*.9);gRough=mix(gRough,.58,pa*.6);gNS*=1.-.35*pa;
         if(rSnow>.01){float sl=smoothstep(.45,.8,n2*.55+n1*.35+(1.-min(1.,track*1.2))*.22-.06)*rSnow;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.52,.57)*(.75+.5*d.r),sl*.6);gRough=mix(gRough,.55,sl*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+.02,.35*rSnow);}
-      }else if(k==5||k==1||k==7){
+      }else if(k==5||k==1||k==7||k==18){
         float tone_=1.;if(rSlab.x>0.&&k!=7){vec2 q=vA/rSlab,cc2=floor(q),ff=(fract(q)-.5)*rSlab;vec2 ed=rSlab*.5-abs(ff);float jt=smoothstep(.016+fw.x,.004,min(ed.x,ed.y));float hh=h2(cc2+11.);tone_*=.86+.24*hh;diffuseColor.rgb*=1.-.55*jt*(1.-smoothstep(18.,40.,vViewPosition.z));if(hh>.94)diffuseColor.rgb*=vec3(.78,.8,.84);}
         float gum=smoothstep(.055,.035,length(fract(vA*.9)-vec2(h2(floor(vA*.9)),h2(floor(vA*.9)+7.))*.8-.1)/.9)*step(.62,h2(floor(vA*.9)+3.));diffuseColor.rgb*=tone_*mix(.78,1.18,n1)*(1.-.28*smoothstep(.56,.72,n2))*(1.-.3*gum);
       }}`);
-    if (X) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{vec3 vv=normalize(vViewPosition);float nv=clamp(dot(vv,normalize(vNormal)),0.,1.),fr=.05+.95*pow(1.-nv,4.5);if(vUp>.5&&uWet>.05&&vMat<5.5){vec2 mu=vMir.xy/vMir.w+(normal.xy-normalize(vNormal).xy)*vec2(.05,.12)*(1.-gPud*.85);vec3 c=vec3(0.);float sp=mix(.045,.006,gPud);for(int i=0;i<${PHONE ? 3 : 6};i++){float q=${PHONE ? 'float(i)-1.' : '(float(i)-2.5)/2.5'};c+=min(texture2D(rMir,clamp(mu+vec2(q*sp*.14,q*sp),.002,.998)).rgb,vec3(4.));}outgoingLight+=c/${PHONE ? 3 : 6}.*fr*mix(.42,1.05,gPud)*uWet*rOn;}}\n#include <opaque_fragment>`).replace('gl_FragColor.a=1.-uMirror*(', 'gl_FragColor.a=1.-(vUp>.5?0.:uMirror)*(');
+    if (X) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{vec3 vv=normalize(vViewPosition);float nv=clamp(dot(vv,normalize(vNormal)),0.,1.),fr=.05+.95*pow(1.-nv,4.5);if(vUp>.5&&uWet>.05&&vMat<5.5){vec2 mu=vMir.xy/vMir.w+(normal.xy-normalize(vNormal).xy)*vec2(.05,.12)*(1.-gPud*.85);vec3 c=vec3(0.);float sp=mix(.045,.006,gPud),dj=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;for(int i=0;i<${PHONE ? 3 : 6};i++){float q=${PHONE ? 'float(i)-1.+dj*.8' : '(float(i)-2.5+dj)/2.5'};c+=min(texture2D(rMir,clamp(mu+vec2(q*sp*.14,q*sp),.002,.998)).rgb,vec3(4.));}outgoingLight+=c/${PHONE ? 3 : 6}.*fr*mix(.42,1.05,gPud)*uWet*rOn;}}\n#include <opaque_fragment>`).replace('gl_FragColor.a=1.-uMirror*(', 'gl_FragColor.a=1.-(vUp>.5?0.:uMirror)*(');
   };
   m.on = u.rOn; m.wet = !!X; m.customProgramCacheKey = () => 'road' + (X ? 1 : 0); return m;
 }
@@ -84,17 +84,26 @@ export class Road {
 
 // Traffic signals: the poles are part of the street, the lit lenses are one instanced mesh that follows the cycle
 export class Signals {
-  constructor() { this.heads = []; this.stops = []; }
+  constructor(walk = ['#f4f2ea', '#ff7a1c']) { this.heads = []; this.stops = []; this.feet = []; this.walk = walk; }
   // call inside the builder where a head hangs; group 0 is the main street, 1 the cross street
   head(b, x, y, z, ry, node, group = 0, c = '#1c1d20') {
     b.at(x, y, z, ry, () => { b.as('paint', () => { b.box(0, -.55, 0, .34, 1.1, .24, c, { flat: true }); for (let k = 0; k < 3; k++) { b.cyl(0, .3 - k * .34 - .12, .16, .125, .02, '#0c0c0e', { n: 14, rx: Math.PI / 2, mat: 'dark' }); b.box(0, .36 - k * .34, .2, .28, .02, .18, c, { flat: true }); } }); const L = [0, 1, 2].map(k => new THREE.Vector3(0, .18 - k * .34, .15).applyMatrix4(b.m)); this.heads.push({ L, node, group }); });
   }
+  // the small signal for people on foot. group 0: along the street, 1: across it
+  foot(b, x, y, z, ry, node, group = 0) { b.at(x, y, z, ry, () => { b.box(0, -.2, 0, .4, .42, .16, '#1c1d20', { mat: 'paint', flat: true }); b.box(0, .2, .12, .42, .02, .16, '#1c1d20', { mat: 'paint', flat: true }); this.feet.push({ m: b.m.clone().multiply(new THREE.Matrix4().makeTranslation(0, .01, .085)), node, group }); }); }
+  // steady figure: go. Blinking hand: finish crossing. Steady hand: wait
+  footState(t, q) { const c = (t + q.node * 4.3 + (q.group ? 10 : 0)) % 20; return c < 3.4 ? 0 : c < 9 ? (c * 2 % 1 < .5 ? 1 : 2) : 1; }
+  icons() {
+    const c = document.createElement('canvas'), n = 64; c.width = n * 2; c.height = n; const g = c.getContext('2d'), L = (w, ...p) => { g.lineWidth = w; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = this.walk[0]; g.beginPath(); g.arc(35, 11, 6, 0, 7); g.fill(); L(10, [33, 24], [31, 38]); L(6, [31, 38], [39, 47], [40, 58]); L(6, [30, 38], [26, 49], [17, 57]); L(5, [33, 23], [43, 31], [48, 36]); L(5, [31, 23], [22, 30], [20, 38]);
+    g.strokeStyle = g.fillStyle = this.walk[1]; L(16, [97, 42], [97, 46]); for (const [x, y, l] of [[86, 34, 16], [93, 34, 22], [100, 34, 23], [107, 35, 19]]) L(6, [x, y], [x, y - l]); L(6, [104, 48], [115, 36]); L(20, [96, 40], [98, 46]); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
   build() {
-    const n = this.heads.length, g = new THREE.SphereGeometry(.105, 12, 8), m = this.mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#fff' }), n); m.frustumCulled = false; m.layers.enable(1); m.layers.enable(2); for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color()); const G = this.group = new THREE.Group(); this.glow = halos(this.heads.map(h => [h.L[0].x, h.L[0].y, h.L[0].z, 2.2, '#fff'])); G.add(m, this.glow); this.last = -1; return G;
+    if (this.feet.length) { const n = this.feet.length, m = new THREE.MeshBasicMaterial({ map: this.icons(), transparent: true, depthWrite: false, toneMapped: false }), g = new THREE.PlaneGeometry(.31, .31); this.cell = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); g.setAttribute('cell', this.cell); m.onBeforeCompile = s => { s.vertexShader = 'attribute float cell;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x=(uv.x+mod(cell,2.))*.5;').replace('#include <begin_vertex>', 'vec3 transformed=position*step(cell,1.5);'); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=2.2;'); }; this.lamps = new THREE.InstancedMesh(g, m, n); this.feet.forEach((q, i) => this.lamps.setMatrixAt(i, q.m)); this.lamps.frustumCulled = false; this.lamps.layers.enable(1); }
+    const n = this.heads.length, g = new THREE.SphereGeometry(.105, 12, 8), m = this.mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#fff' }), n); m.frustumCulled = false; m.layers.enable(1); m.layers.enable(2); for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color()); const G = this.group = new THREE.Group(); this.glow = halos(this.heads.map(h => [h.L[0].x, h.L[0].y, h.L[0].z, 2.2, '#fff'])); G.add(m, this.glow); if (this.lamps) G.add(this.lamps); this.last = -1; return G;
   }
   // green 0-9, amber 9-11, red 11-20 for the main street
   state(t, node, group = 0) { const c = (t + node * 4.3 + (group ? 10 : 0)) % 20; return c < 9 ? 2 : c < 11 ? 1 : 0; }
-  update(t) { const k = Math.floor(t * 4); if (k === this.last) return; this.last = k; const M = new THREE.Matrix4(), C = [['#ff2a14', 5], ['#ffa018', 4.4], ['#2aff9a', 3.6]].map(([c, q]) => new THREE.Color(c).multiplyScalar(q)), P = this.glow.geometry.attributes.position, A = this.glow.geometry.attributes.color; this.heads.forEach((h, i) => { const s = this.state(t, h.node, h.group), v = h.L[s]; this.mesh.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z)); this.mesh.setColorAt(i, C[s]); P.setXYZ(i, v.x, v.y, v.z); A.setXYZ(i, C[s].r / 4, C[s].g / 4, C[s].b / 4); }); this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = P.needsUpdate = A.needsUpdate = true; }
+  update(t) { const k = Math.floor(t * 4); if (k === this.last) return; this.last = k; if (this.lamps) { this.feet.forEach((q, i) => this.cell.setX(i, this.footState(t, q))); this.cell.needsUpdate = true; } const M = new THREE.Matrix4(), C = [['#ff2a14', 5], ['#ffa018', 4.4], ['#2aff9a', 3.6]].map(([c, q]) => new THREE.Color(c).multiplyScalar(q)), P = this.glow.geometry.attributes.position, A = this.glow.geometry.attributes.color; this.heads.forEach((h, i) => { const s = this.state(t, h.node, h.group), v = h.L[s]; this.mesh.setMatrixAt(i, M.makeTranslation(v.x, v.y, v.z)); this.mesh.setColorAt(i, C[s]); P.setXYZ(i, v.x, v.y, v.z); A.setXYZ(i, C[s].r / 4, C[s].g / 4, C[s].b / 4); }); this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = P.needsUpdate = A.needsUpdate = true; }
   // the red light a car at s, travelling dir, should wait for: distance to its line, or Infinity
   wait(t, s, dir) { let w = Infinity; for (const q of this.stops) if (q.dir === dir) { const g = (q.s - s) * dir; if (g > -.5 && g < w && this.state(t, q.node) < 2) w = g; } return w; }
 }
@@ -103,7 +112,7 @@ export class Signals {
 export function mast(b, P, sg, { s, d, reach, dir = 1, node, name, c = '#d8a81c', pole = '#4b4e54', green = '#1d6b46' }) {
   const q = d > 0 ? 1 : -1, f = dir > 0 ? Math.PI : 0; P.along(b, s, d, .1, () => {
     b.as('metal', () => { b.cyl(0, 0, 0, .13, 6.6, pole, { rt: .7, n: 12 }); b.cyl(0, 0, 0, .24, .55, pole, { n: 10 }); b.bar([0, 6, 0], [q * reach, 6.7, 0], .065, pole, { n: 8 }); b.bar([0, 5.2, 0], [q * 1.6, 6.2, 0], .035, pole); });
-    for (const k of [.55, .98]) sg.head(b, q * reach * k, 6.05 + .55 * k, 0, f, node, 0, c); sg.head(b, 0, 3.2, dir > 0 ? -.24 : .24, f, node, 0, c); sg.head(b, q * .25, 3.2, 0, q * -Math.PI / 2, node, 1, c);
+    for (const k of [.55, .98]) sg.head(b, q * reach * k, 6.05 + .55 * k, 0, f, node, 0, c); sg.head(b, 0, 3.2, dir > 0 ? -.24 : .24, f, node, 0, c); sg.head(b, q * .25, 3.2, 0, q * -Math.PI / 2, node, 1, c); sg.foot(b, 0, 2.3, dir > 0 ? -.2 : .2, f, node); sg.foot(b, q * .2, 2.3, 0, q * -Math.PI / 2, node, 1);
     if (name) { b.box(q * 1.5, 6.32, 0, 1.9, .42, .05, green, { mat: 'paint', flat: true }); for (const a of [0, Math.PI]) b.sign(name, q * 1.5, 6.34, a ? -.04 : .04, 1.8, .38, { bg: green, ry: a, lit: .9 }); } b.solid(0, 0, .35, .35, 6); });
 }
 // Crossings around a junction. Returns what the paint shader, the curbs and the drivers need to know about it.
