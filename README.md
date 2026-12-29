@@ -1,34 +1,46 @@
 # Saumya Poojari: 3D Portfolio
 
-A playable 3D portfolio. Walk a small black cat through the places that shaped my career, from Mumbai to New Jersey and New York.
+My portfolio opens in a 3D world where you walk a small black cat from Mumbai to New Jersey and New York. The Recruiter view, one click away at the top right, has my education, experience, projects and skills on one fast page.
+
+![The Recruiter view](docs/screenshots/recruiter-view.jpg)
+
+| Page | What it is |
+|---|---|
+| `/` | **The 3D world**: an overview map and a street-level play mode |
+| `/recruiter/` | **Recruiter view**: the full portfolio. Plain HTML that never loads the 3D engine |
+| `/classic.html` | An earlier version of the portfolio, kept as it was |
+
+## The 3D world
 
 ![The world overview](docs/screenshots/world.jpg)
 
-## Features
-
 - **World:** an aerial view of the whole journey. Pick any place to visit.
-- **Play:** explore Mumbai, Jersey City and Manhattan on foot, fly a plane across the ocean, and ride the PATH train under the Hudson.
-- **Recruiter view:** my experience, education, projects and skills on one printable page, always one click away.
+- **Play:** explore Mumbai, Jersey City and Manhattan on foot, fly from Mumbai to Newark, and ride the PATH train under the Hudson.
 - **Passport:** each stop earns a stamp, and any stamp takes you straight there.
-- **Living streets:** traffic, pedestrians, trains, pigeons, falling snow and rain-wet roads.
-- **Works on phones:** on-screen stick, jump and meow buttons.
-- **Adapts to the device:** graphics quality steps down automatically on slower machines.
+- **Projects where they belong:** TradoCompanion and InstaSecure in Mumbai, RU Student Assistant and Package Health Radar in New Jersey, TwoAnswers in New York.
+- **Three cities, three characters:** each has its own typeface, colours and wildlife.
+- **Quiet sound:** one calm ambient piece starts with your first click and plays throughout. Now and then there is distant traffic in Mumbai, or a far-off train or siren in New Jersey and New York. One button mutes everything.
+- **Living streets:** traffic, pedestrians and trains, pigeons in Mumbai, gulls and snow in Jersey City, wet roads and the odd rat in Manhattan.
+- **A cat with habits:** its paws stay planted as it walks. It grooms, stretches, sniffs, stalks pigeons, purrs, and falls asleep if you leave it alone.
+- **Works on phones and tablets:** on-screen stick, drag to look, pinch to zoom, and layouts for portrait and landscape.
+- **One look for everyone:** there are no graphics settings. Slower machines quietly draw fewer pixels.
+- **Opens straight away:** the page works at once, the 3D view arrives behind it, and each city loads when you get there.
 
 | Mumbai | Jersey City |
 |---|---|
 | ![Mumbai](docs/screenshots/mumbai.jpg) | ![Jersey City](docs/screenshots/jersey-city.jpg) |
 | **Manhattan** | **The crossing** |
 | ![Manhattan](docs/screenshots/manhattan.jpg) | ![The flight](docs/screenshots/flight.jpg) |
-| **The last window** | **Recruiter view** |
-| ![Contact](docs/screenshots/contact.jpg) | ![Recruiter view](docs/screenshots/recruiter-view.jpg) |
+| **The last window** | |
+| ![Contact](docs/screenshots/contact.jpg) | |
 
 ## Tech stack
 
 - [three.js](https://threejs.org) for 3D rendering, with custom GLSL shaders
 - JavaScript (ES modules), HTML and CSS
 - [Vite](https://vite.dev) for development and production builds
-- Web Audio API for sound
-- Python, only for generating textures
+- Web Audio API, playing music and city sounds made for this site
+- Python and FFmpeg, only for generating textures and sound files
 
 ## Run it locally
 
@@ -49,21 +61,23 @@ The site opens at http://localhost:5173.
 | `npm run build` | Builds the production site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 
-## Controls
+## Controls in the 3D world
 
 | Key | Action |
 |---|---|
-| WASD or arrows | Walk, or steer the plane |
+| WASD or arrows | Walk |
 | Shift | Run |
-| Space | Jump |
+| Space | Jump, or skip the flight |
 | E | Open a stop, or shoot the basketball |
 | M | Meow |
 | P | Passport |
 | Drag, scroll | Look around, zoom |
 
+On a touch screen, use the stick to walk, drag to look around and pinch to zoom.
+
 ## Update the content
 
-All text, dates, links and skills are in [`src/data.js`](src/data.js). See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the project fits together.
+All text, dates, links and skills are in [`src/data.js`](src/data.js). The 3D world and the Recruiter view both read it. The résumé download is `public/Saumya-Poojari-Resume.pdf`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the project fits together.
 
 ## Deploy
 
@@ -75,4 +89,4 @@ Import the repository in [Vercel](https://vercel.com). It detects Vite and needs
 
 ## License
 
-The code is under the [MIT License](LICENSE). Licences for three.js and the fonts are in [`public/third-party-notices.txt`](public/third-party-notices.txt).
+The code is under the [MIT License](LICENSE). Licences for three.js and the fonts, and the credit for the cat’s meow, are in [`public/third-party-notices.txt`](public/third-party-notices.txt).

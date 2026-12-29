@@ -1,5 +1,5 @@
 """Generates the surface textures (tileable, original). python3 tools/make_textures.py
-detail.webp: R tone, G roughness, B unused   normal.webp: tangent-space normals. 512px per layer, stacked."""
+detail.webp: R tone, G roughness, B unused   normal.webp: tangent-space normals   height.webp: relief. 512px per layer, stacked."""
 import numpy as np, cv2
 N=512; rs=np.random.RandomState(7); Y,X=np.mgrid[0:N,0:N].astype(np.float32)/N
 def noise(b,seed=0,lo=1,hi=256):
@@ -12,8 +12,9 @@ def bricks(nx,ny,gap,off=.5,seed=1):
 def cracks(n,seed,w):
     p=np.random.RandomState(seed).rand(n,2)*N; pts=np.concatenate([p+[a,b] for a in(-N,0,N) for b in(-N,0,N)]); from scipy.spatial import cKDTree
     q=np.stack([X.ravel()*N+noise(3,seed+5,2,40).ravel()*5,Y.ravel()*N+noise(3,seed+6,2,40).ravel()*5],1); d,_=cKDTree(pts).query(q,2); return sm(0,w,(d[:,1]-d[:,0]).reshape(N,N))
-L=[]
+L=[]; HT=[]
 def add(tone,rough,h,s): 
+    HT.append(h)
     gx=(np.roll(h,-1,1)-np.roll(h,1,1))*s; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*s; n=np.stack([-gx,gy,np.ones_like(gx)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); L.append((np.clip(tone,0,1),np.clip(rough,0,1),n))
 f=noise(1.2,1,8); g=noise(2.4,2,2,60); v=noise(2,3,1,40)
 streak=cv2.GaussianBlur(np.tile(noise(1.2,4,3,60)[:1],(N,1)),(0,0),2)*sm(-1,1.5,g)
@@ -30,8 +31,10 @@ add(.5+.004*f,np.full((N,N),.5),np.zeros((N,N),np.float32),.1)                  
 wv=np.sin(X*2*np.pi*64)*np.sin(Y*2*np.pi*64); add(.5+.03*wv+.04*g,.8+.02*wv,wv*.6+g*1.2,.5)                                  #10 cloth
 k=cracks(260,9,7); add(.36+.2*k+.03*g,.7-.1*k,np.sqrt(np.clip(k,0,1))*4+f*.2,.9)                                              #11 cobble / rubble
 D=np.concatenate([np.stack([np.zeros((N,N)),r_,t_],-1) for t_,r_,_ in L]); D[...,0]=D[...,1]
-cv2.imwrite('public/textures/detail.webp',(D*255).round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90])
-nn=np.concatenate([n for *_,n in L]); cv2.imwrite('public/textures/normal.webp',((nn[...,::-1]*.5+.5)*255).round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,88])
+cv2.imwrite('public/textures/detail.webp',(D*255).round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,82])
+nn=np.concatenate([n for *_,n in L]); cv2.imwrite('public/textures/normal.webp',((nn[...,::-1]*.5+.5)*255).round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,76])
+# height.webp: surface relief for brick, stone, pavers and cobble. White is the top of the surface
+norm=lambda h:(lambda a,b:np.clip((h-a)/(b-a),0,1))(*np.percentile(h,[1,99])); cv2.imwrite('public/textures/height.webp',(np.concatenate([norm(HT[i]) for i in(2,3,5,11)])*255).round().astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,74])
 # foliage atlas: broadleaf spray, palm frond, snowy pine bough, soft cloud
 import cairocffi as cr
 S=512; sf=cr.ImageSurface(cr.FORMAT_ARGB32,S*3,S); q=cr.Context(sf); R=np.random.RandomState(4)
@@ -62,3 +65,7 @@ for i in range(46):
     a=R.rand()*6.283; d=R.rand()**.7*.26; x0,y0=.5+np.cos(a)*d*1.25,.55+np.sin(a)*d*.62; s0=.06+R.rand()*.09; c=np.maximum(c,np.clip(1.15-np.hypot(X-x0,Y-y0)/s0,0,1))
 c=cv2.GaussianBlur(c,(0,0),7); c=np.clip(c*1.15+noise(2.2,21,3,90)*.13*sm(.02,.4,c)-.04,0,1); e=np.hypot((X-.5)*2,(Y-.5)*2); c*=1-sm(.75,.98,e)
 sh=np.clip(.62+.38*(1-sm(.3,.8,Y))+noise(2.4,22,3,60)*.05,0,1); cv2.imwrite('public/textures/cloud.webp',np.dstack([sh*255]*3+[c*255]).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,85])
+# half-size copies for phones
+import os; os.makedirs('public/textures/small',exist_ok=True)
+for n in('detail','normal','height','foliage','cloud'):
+    i=cv2.imread(f'public/textures/{n}.webp',cv2.IMREAD_UNCHANGED); cv2.imwrite(f'public/textures/small/{n}.webp',cv2.resize(i,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,82])

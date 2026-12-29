@@ -2,18 +2,29 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Saumya Poojari</title>
-<meta name="description" content="Saumya Poojari, data analytics, AI and data engineering. A playable 3D portfolio: walk a cat from Mumbai to New Jersey, or read the résumé.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1d1233">
-<meta property="og:title" content="Saumya Poojari: a cat’s journey from Mumbai to New Jersey">
-<meta property="og:description" content="A playable 3D portfolio in data analytics, AI and data engineering.">
-<link rel="icon" href="/images/journey/favicon.png">
-<link rel="preload" href="/src/fonts/baloo-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<title>Saumya S Poojari | AI Engineer &amp; Data Analyst</title>
+<meta name="description" content="A personal portfolio showcasing AI engineering, data analytics, machine learning projects, and an interactive journey from Mumbai to New Jersey and New York.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1d1e">
+<meta property="og:title" content="Saumya S Poojari | AI Engineer &amp; Data Analyst">
+<meta property="og:description" content="A personal portfolio showcasing AI engineering, data analytics, machine learning projects, and an interactive journey from Mumbai to New Jersey and New York.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ssaumz.vercel.app/">
+<meta property="og:image" content="https://ssaumz.vercel.app/images/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A black cat on a stone rooftop, looking over New York, New Jersey and Mumbai at sunset">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/src/fonts/playfair-display-latin-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/src/styles/style.css">
 </head>
 <body class="is-loading">
 <canvas id="scene" aria-label="3D street scene with a black cat" role="img"></canvas>
+<picture><source media="(max-aspect-ratio: 4/5)" srcset="/images/opening-tall.webp"><img id="poster" class="poster" src="/images/opening-wide.webp" alt="" fetchpriority="high"></picture>
 
 <div id="pins" class="pins" hidden></div>
 <p id="cap" class="cap" aria-hidden="true"></p>
@@ -21,21 +32,22 @@
 <main id="title" class="title">
   <h1>Saumya Poojari</h1>
   <p class="title-line">From Mumbai to New Jersey: one journey, countless possibilities.</p>
-  <p class="title-role">Data analytics, AI and data engineering. M.S. in Information Technology &amp; Analytics, Rutgers Business School.</p>
+  <p class="title-role">AI Engineer and Data Analyst. Walk a small black cat through the places that shaped my career, or go straight to my work.</p>
   <div class="row">
-    <button id="start" class="btn primary" disabled>Waking the cat…</button>
-    <button class="btn quiet" data-open="resume">Recruiter view</button>
+    <button id="start" class="btn primary">Start the journey</button>
+    <a class="btn quiet" href="recruiter/">Recruiter view</a>
   </div>
+  <div id="loading" class="loading" role="status"><span id="loadbar" class="loadbar"><i></i></span><span id="loadtext">Opening the 3D view</span></div>
 </main>
 
-<header id="hud" class="hud" hidden>
+<header id="hud" class="hud">
   <div class="hud-left">
-    <nav class="modes" aria-label="Experience"><button data-mode="world" aria-pressed="true">World</button><button data-mode="play" aria-pressed="false">Play</button></nav>
+    <nav class="modes" aria-label="Views"><button data-mode="world" aria-pressed="true">World</button><button data-mode="play" aria-pressed="false">Play</button></nav>
     <span id="chapter" class="chapter"></span>
   </div>
   <div class="hud-actions">
     <button class="btn small" data-open="passport" aria-label="Passport and stamps"><span>Passport</span> <b id="count">0/19</b></button>
-    <button class="btn small rec" data-open="resume">Recruiter view</button>
+    <a class="btn small rec" href="recruiter/">Recruiter view</a>
     <button class="btn small icon" id="mute" aria-label="Turn sound off" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   </div>
 </header>
@@ -47,7 +59,6 @@
 
 <div id="flight" class="flight" hidden>
   <div class="pass"><b id="pa">BOM</b><div class="route"><i id="route"></i></div><b id="pb">EWR</b></div>
-  <ul id="caught" class="caught"></ul>
   <button id="land" class="btn small">Skip</button>
 </div>
 
@@ -59,13 +70,12 @@
 
 <aside id="card" class="card" aria-live="polite" hidden><div class="tag"><div id="cardBody" class="card-body"></div></div></aside>
 
-<div id="fade" class="fade" aria-hidden="true"><div class="ticket"><div class="t-main"><small id="fFrom">Boarding pass</small><strong id="fRoute">BOM → EWR</strong><span id="fText">Passenger: one cat. Baggage: one scarf.</span></div><div class="t-stub"><b>1A</b></div></div></div>
+<div id="fade" class="fade" aria-hidden="true"><div class="ticket"><div class="t-main"><small id="fFrom">Boarding pass</small><strong id="fRoute">BOM → EWR</strong><span id="fText">Passenger: one cat. Baggage: one scarf.</span></div><div class="t-stub"><b>1A</b></div></div><i class="wait" aria-hidden="true"></i></div>
 
 <dialog id="passport" class="sheet passport" aria-label="Passport"></dialog>
-<dialog id="resume" class="sheet resume" aria-label="Résumé"></dialog>
 <dialog id="photo" class="sheet photo" aria-label="Certificate"></dialog>
 
-<noscript><p class="noscript">This portfolio needs JavaScript for the 3D story. <a href="classic.html">Open the classic version</a> instead.</p></noscript>
-<script type="module" src="/src/main.js"></script>
+<noscript><p class="noscript">The 3D world needs JavaScript. <a href="recruiter/">Open Recruiter view</a> instead, it works without it.</p></noscript>
+<script type="module" src="/src/start.js"></script>
 </body>
 </html>
