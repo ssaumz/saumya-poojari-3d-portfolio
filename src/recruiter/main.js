@@ -1,3 +1,7 @@
+import { inject } from '@vercel/analytics';
+
+inject(); // Vercel Web Analytics: counts page views
+
 // Highlights the current section in the top bar and closes the phone menu. Everything else on this page is plain HTML and CSS.
 const links = new Map([...document.querySelectorAll('.wide a[href^="#"]')].map(a => [a.hash.slice(1), a])), menu = document.querySelector('.menu');
 const watch = new IntersectionObserver(entries => {

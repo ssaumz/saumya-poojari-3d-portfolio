@@ -1,5 +1,8 @@
 // The first code on the page, kept small so that everything on it answers straight away: the buttons, the sound, and the fetch of the 3D world.
+import { inject } from '@vercel/analytics';
 import { sound } from './sound.js';
+
+inject(); // Vercel Web Analytics: counts page views
 
 const $ = s => document.querySelector(s), early = { play: false };
 // Browsers allow sound after the first click, tap or key anywhere on the page. That starts the music, which then plays on through every city
